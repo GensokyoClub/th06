@@ -99,7 +99,7 @@ void EclManager::Unload()
     this->eclFile = NULL;
 }
 
-ZunResult EclManager::CallEclSub(EclContext *ctx, i16 subId)
+ZunResult EclManager::SetEclSub(EclContext *ctx, i16 subId)
 {
     ctx->currentInstr = this->subTable[subId];
     ctx->time = 0;
@@ -223,7 +223,7 @@ ZunResult EclManager::RunEcl(Enemy *enemy)
 
 restart_sub_changed:
     curInstr = enemy->currentContext.currentInstr;
-    if (enemy->runInterrupt >= 0)
+    if (enemy->pendingInterrupt >= 0)
     {
         goto run_interrupt;
     }
@@ -382,7 +382,7 @@ restart_sub_changed:
             {
                 enemy->savedContextStack[enemy->stackDepth] = enemy->currentContext;
             }
-            g_EclManager.CallEclSub(&enemy->currentContext, genericInt);
+            g_EclManager.SetEclSub(&enemy->currentContext, genericInt);
             if (!enemy->flags.disableCallStack && enemy->stackDepth < MAX_ECL_STACK_DEPTH)
             {
                 enemy->stackDepth++;
@@ -832,19 +832,19 @@ restart_sub_changed:
             enemy->interrupts[GET_INT_ARG(1)] = GET_INT_ARG(0);
             break;
         case ECL_OPCODE_ENEMY_INTERRUPT:
-            enemy->runInterrupt = GET_INSTR_INT_ARG(0);
+            enemy->pendingInterrupt = GET_INSTR_INT_ARG(0);
         run_interrupt:
             enemy->currentContext.currentInstr = OFFSET_PTR(EclRawInstr *, curInstr, curInstr->offsetToNext);
             if (!enemy->flags.disableCallStack)
             {
                 enemy->savedContextStack[enemy->stackDepth] = enemy->currentContext;
             }
-            g_EclManager.CallEclSub(&enemy->currentContext, enemy->interrupts[enemy->runInterrupt]);
+            g_EclManager.SetEclSub(&enemy->currentContext, enemy->interrupts[enemy->pendingInterrupt]);
             if (enemy->stackDepth < MAX_ECL_STACK_DEPTH)
             {
                 enemy->stackDepth++;
             }
-            enemy->runInterrupt = -1;
+            enemy->pendingInterrupt = -1;
             goto restart_sub_changed;
         case ECL_OPCODE_ENEMY_LIFE_SET:
             enemy->life = enemy->maxLife = GET_INSTR_INT_ARG(0);
@@ -1018,10 +1018,10 @@ restart_sub_changed:
                 }
 
                 currentEnemy->life = 0;
-                if (!currentEnemy->flags.isInteractable && currentEnemy->deathCallbackSub >= 0)
+                if (!currentEnemy->flags.isInteractable && IS_VALID_SUB_ID(currentEnemy->deathCallbackSub))
                 {
-                    g_EclManager.CallEclSub(&currentEnemy->currentContext, currentEnemy->deathCallbackSub);
-                    currentEnemy->deathCallbackSub = -1;
+                    g_EclManager.SetEclSub(&currentEnemy->currentContext, currentEnemy->deathCallbackSub);
+                    currentEnemy->deathCallbackSub = NO_SUB;
                 }
             }
             break;
@@ -1131,7 +1131,7 @@ restart_sub_changed:
                 enemy->shootIntervalTimer = 0;
             }
         }
-        if (enemy->anmPoseLeft >= 0) // Check if poses are enabled
+        if (IS_VALID_SCRIPT_ID(enemy->anmPoseLeft)) // Check if poses are enabled
         {
             EnemyPose newPose = EnemyPose_Neutral;
             if (enemy->axisSpeed.x < 0.0f)

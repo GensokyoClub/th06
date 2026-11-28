@@ -229,7 +229,7 @@ ZUN_ASSERT_TYPE(AnmVmBase, 0x90, 4);
 #define NO_SPRITE (-1)
 #define IS_VALID_SPRITE_ID(spriteId) ((spriteId) >= 0)
 
-// NOTE: Used with ANM, ECL, and MSG
+// NOTE: Used with ANM and MSG
 #define NO_SCRIPT (-1)
 #define IS_VALID_SCRIPT_ID(scriptId) ((scriptId) >= 0)
 

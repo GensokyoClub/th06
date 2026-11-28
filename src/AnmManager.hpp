@@ -130,7 +130,6 @@ struct AnmManager
     void UnloadTexture(i32 textureId);
 
     // Clear out surfaces used on the current frame.
-    // The
     void ReleaseCurrentSurfaces()
     {
         for (i32 i = 0; i < MAX_SURFACES; i++)

@@ -644,10 +644,6 @@ ZunResult GuiImpl::RunMsg()
             break;
         case MSG_OPCODE_TEXT_DIALOGUE:
             args = this->msg.currentInstr->args;
-<<<<<<< Updated upstream
-            //
-=======
->>>>>>> Stashed changes
             if (SHORT_ARG(1) == 0 && IS_VALID_SCRIPT_ID(this->msg.dialogueLines[1].scriptId))
             {
                 g_AnmManager->DrawTextToTextureLeft(&this->msg.dialogueLines[1], this->msg.textColors[SHORT_ARG(0)],

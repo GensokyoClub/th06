@@ -94,7 +94,7 @@ th06::Controller::GetInput
 th06::Controller::ResetKeyboard
 th06::Supervisor::ControllerCallback
 th06::Supervisor::EnumGameControllersCb
-th06::EclManager::CallEclSub
+th06::EclManager::SetEclSub
 th06::EclManager::Load
 th06::EclManager::RunEcl
 th06::EclManager::Unload

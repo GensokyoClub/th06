@@ -158,6 +158,9 @@ struct EclRawHeader
 };
 ZUN_ASSERT_TYPE(EclRawHeader, 0x10, 4);
 
+#define NO_SUB (-1)
+#define IS_VALID_SUB_ID(sub) ((sub) >= 0)
+
 enum EclOpcode
 {
     ECL_OPCODE_NOP,
@@ -335,7 +338,7 @@ struct EclManager
     ZunResult Load(const char *ecl);
     void Unload();
     ZunResult RunEcl(Enemy *enemy);
-    ZunResult CallEclSub(EclContext *enemyEcl, i16 subId);
+    ZunResult SetEclSub(EclContext *enemyEcl, i16 subId);
     void DebugWatch(i32 value);
 
     EclRawHeader *eclFile;

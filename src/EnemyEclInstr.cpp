@@ -721,10 +721,10 @@ void ExInsBatTransformation(Enemy *enemy, EclRawInstr *curInstr)
     ExInsBatWingEffect(enemy, curInstr);
     if (g_Player.bomb.isActive)
     {
-        if (enemy->anmPoseLeft >= 0) // Check if poses are enabled
+        if (IS_VALID_SCRIPT_ID(enemy->anmPoseLeft)) // Check if poses are enabled
         {
             g_AnmManager->SetScript(&enemy->primaryVm, ANM_SCRIPT_ENEMY_END);
-            enemy->anmPoseLeft = -1; // Disable poses for duration of transformation
+            enemy->anmPoseLeft = NO_SCRIPT; // Disable poses for duration of transformation
         }
 
         enemy->flags.isInteractable = false;
@@ -738,7 +738,7 @@ void ExInsBatTransformation(Enemy *enemy, EclRawInstr *curInstr)
         if (enemy->transformTimer > 0 && (enemy->transformTimer--, enemy->transformTimer == 0))
 #endif
         {
-            if (enemy->anmPoseLeft < 0) // Check if poses are disabled
+            if (!IS_VALID_SCRIPT_ID(enemy->anmPoseLeft)) // Check if poses are disabled
             {
                 g_AnmManager->SetScript(&enemy->primaryVm, ANM_OFFSET_ENEMY + 160);
                 enemy->anmPoseLeft = 161;
@@ -786,7 +786,7 @@ void ExInsStageXFunc13(Enemy *enemy, EclRawInstr *curInstr)
     enemy->currentContext.int3++;
 }
 
-#pragma var_order(bulletPosition, i, angleSin, currentLaser, angleCos, positionMultiplier)
+#pragma var_order(bulletPosition, i, angleSin, currentLaser, angleCos, offset)
 void ExInsStageXFunc14(Enemy *enemy, EclRawInstr *curInstr)
 {
     f32 angleCos;
@@ -794,7 +794,7 @@ void ExInsStageXFunc14(Enemy *enemy, EclRawInstr *curInstr)
     D3DXVECTOR3 bulletPosition;
     Laser *currentLaser;
     i32 i;
-    f32 positionMultiplier;
+    f32 offset;
 
     enemy->currentContext.int3 = 0;
     for (i = 0; i < 8; i++)
@@ -802,17 +802,17 @@ void ExInsStageXFunc14(Enemy *enemy, EclRawInstr *curInstr)
         if (enemy->lasers[i] != NULL && enemy->lasers[i]->inUse)
         {
             currentLaser = enemy->lasers[i];
-            positionMultiplier = currentLaser->startOffset;
+            offset = currentLaser->startOffset;
             fsincos_wrapper(&angleSin, &angleCos, currentLaser->angle);
 
-            while (currentLaser->endOffset > positionMultiplier)
+            while (currentLaser->endOffset > offset)
             {
-                bulletPosition.x = angleCos * positionMultiplier + currentLaser->pos.x;
-                bulletPosition.y = angleSin * positionMultiplier + currentLaser->pos.y;
+                bulletPosition.x = angleCos * offset + currentLaser->pos.x;
+                bulletPosition.y = angleSin * offset + currentLaser->pos.y;
                 bulletPosition.z = 0.0f;
                 enemy->bulletProps.position = bulletPosition;
                 g_BulletManager.SpawnBulletPattern(&enemy->bulletProps);
-                positionMultiplier += 48.0f;
+                offset += 48.0f;
             }
 
             enemy->currentContext.int3++;

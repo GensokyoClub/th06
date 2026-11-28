@@ -45,7 +45,7 @@ th06::BombMarisaBCalc,0x406e70,0x33e,default,,void,Player*
 th06::BombMarisaBDraw,0x4071b0,0x185,default,,void,Player*
 th06::EclManager::Load,0x407340,0xb2,__thiscall,,ZunResult,EclManager*,char*
 th06::EclManager::Unload,0x407400,0x32,__thiscall,,void,EclManager*
-th06::EclManager::CallEclSub,0x407440,0x54,__thiscall,,ZunResult,EclManager*,EclContext*,i16
+th06::EclManager::SetEclSub,0x407440,0x54,__thiscall,,ZunResult,EclManager*,EclContext*,i16
 th06::EclManager::RunEcl,0x4074a0,0x3504,__thiscall,,ZunResult,EclManager*,Enemy*
 th06::EclMoveDirTime,0x40abe0,0x123,default,,void,Enemy*,EclRawInstr*
 th06::EclMovePosTime,0x40ad10,0x166,default,,void,Enemy*,EclRawInstr*

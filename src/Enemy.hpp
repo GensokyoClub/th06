@@ -204,7 +204,7 @@ struct Enemy
     unreferenced_fields(0x4);
     i32 deathCallbackSub;
     i32 interrupts[ENEMY_INTERRUPT_SLOTS];
-    i32 runInterrupt;
+    i32 pendingInterrupt;
     D3DXVECTOR3 position;
     D3DXVECTOR3 hitboxSize;
     D3DXVECTOR3 axisSpeed;

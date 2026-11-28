@@ -13,9 +13,9 @@ ReplayManager *g_ReplayManager;
 #define TH_BUTTON_REPLAY_CAPTURE                                                                                       \
     (TH_BUTTON_SHOOT | TH_BUTTON_BOMB | TH_BUTTON_FOCUS | TH_BUTTON_SKIP | TH_BUTTON_DIRECTION)
 
-static ChainCallbackResult ReplayManager_OnUpdate(ReplayManager *mgr)
+static ChainCallbackResult ReplayManager_OnUpdateRecord(ReplayManager *mgr)
 {
-    if (!g_GameManager.isInMenu)
+    if (!g_GameManager.isInGameplay)
     {
         return CHAIN_CALLBACK_RESULT_CONTINUE;
     }
@@ -24,34 +24,34 @@ static ChainCallbackResult ReplayManager_OnUpdate(ReplayManager *mgr)
     {
         mgr->replayInputs++;
         mgr->replayInputStageBookmarks[STAGE_INDEX(g_GameManager.currentStage)] = mgr->replayInputs + 1;
-        mgr->replayInputs->frameNum = mgr->frameId;
+        mgr->replayInputs->frameNum = mgr->frameNum;
         mgr->replayInputs->inputKey = inputs;
     }
-    mgr->frameId++;
+    mgr->frameNum++;
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
 
-static ChainCallbackResult ReplayManager_OnUpdateDemoLowPrio(ReplayManager *mgr)
+static ChainCallbackResult ReplayManager_OnUpdatePlaybackSkipDialog(ReplayManager *mgr)
 {
-    if (!g_GameManager.isInMenu)
+    if (!g_GameManager.isInGameplay)
     {
         return CHAIN_CALLBACK_RESULT_CONTINUE;
     }
-    if (g_Gui.IsMsgActive() && g_Gui.IsDialogueSkippable() && mgr->frameId % 3 != 2)
+    if (g_Gui.IsMsgActive() && g_Gui.IsDialogueSkippable() && mgr->frameNum % 3 != 2)
     {
         return CHAIN_CALLBACK_RESULT_RESTART_FROM_FIRST_JOB;
     }
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
 
-static ChainCallbackResult ReplayManager_OnUpdateDemoHighPrio(ReplayManager *mgr)
+static ChainCallbackResult ReplayManager_OnUpdatePlayback(ReplayManager *mgr)
 {
-    if (!g_GameManager.isInMenu)
+    if (!g_GameManager.isInGameplay)
     {
         return CHAIN_CALLBACK_RESULT_CONTINUE;
     }
 
-    while (mgr->frameId >= mgr->replayInputs[1].frameNum)
+    while (mgr->frameNum >= mgr->replayInputs[1].frameNum)
     {
         mgr->replayInputs++;
     }
@@ -76,7 +76,7 @@ static ChainCallbackResult ReplayManager_OnUpdateDemoHighPrio(ReplayManager *mgr
     {
         g_CountFramesInputsWereHeld = 0;
     }
-    mgr->frameId++;
+    mgr->frameNum++;
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
 
@@ -137,25 +137,25 @@ ZunResult ValidateReplayData(ReplayData *data, i32 fileSize)
     return ZUN_SUCCESS;
 }
 
-static ZunResult ReplayManager_AddedCallback(ReplayManager *mgr)
+static ZunResult ReplayManager_AddedCallbackRecord(ReplayManager *mgr)
 {
-    mgr->frameId = 0;
+    mgr->frameNum = 0;
     if (mgr->replayData == NULL)
     {
         mgr->replayData = ZUN_NEW(ReplayData); // BUG: allocated with new, cleaned up with free
         memcpy(mgr->replayData->magic, REPLAY_MAGIC, 4);
-        mgr->replayData->shottypeChara = CURRENT_SHOTTYPE();
+        mgr->replayData->shottypeId = CURRENT_SHOTTYPE();
         mgr->replayData->version = REPLAY_VERSION;
         mgr->replayData->difficulty = g_GameManager.difficulty;
         memcpy(mgr->replayData->name, "NO NAME", 4); // why is this 4
-        for (i32 i = 0; i < ARRAY_SIZE_SIGNED(mgr->replayData->stageReplayData); i++)
+        for (i32 i = 0; i < STAGE_COUNT; i++)
         {
             mgr->replayData->stageReplayData[i] = NULL;
         }
     }
     else
     {
-        StageReplayData *oldStageReplayData =
+        ReplayStageData *oldStageReplayData =
             mgr->replayData->stageReplayData[STAGE_INDEX(g_GameManager.currentStage) - 1];
         if (oldStageReplayData == NULL)
         {
@@ -168,8 +168,8 @@ static ZunResult ReplayManager_AddedCallback(ReplayManager *mgr)
         DebugPrint("error : replay.cpp");
     }
     mgr->replayData->stageReplayData[STAGE_INDEX(g_GameManager.currentStage)] =
-        (StageReplayData *)ZUN_ALLOC(STAGE_REPLAY_BUFFER_SIZE);
-    StageReplayData *stageReplayData = mgr->replayData->stageReplayData[STAGE_INDEX(g_GameManager.currentStage)];
+        (ReplayStageData *)ZUN_ALLOC(STAGE_REPLAY_BUFFER_SIZE);
+    ReplayStageData *stageReplayData = mgr->replayData->stageReplayData[STAGE_INDEX(g_GameManager.currentStage)];
     stageReplayData->bombsRemaining = g_GameManager.bombsRemaining;
     stageReplayData->livesRemaining = g_GameManager.livesRemaining;
     stageReplayData->power = g_GameManager.currentPower;
@@ -184,9 +184,9 @@ static ZunResult ReplayManager_AddedCallback(ReplayManager *mgr)
     return ZUN_SUCCESS;
 }
 
-static ZunResult ReplayManager_AddedCallbackDemo(ReplayManager *mgr)
+static ZunResult ReplayManager_AddedCallbackPlayback(ReplayManager *mgr)
 {
-    mgr->frameId = 0;
+    mgr->frameNum = 0;
     if (mgr->replayData == NULL)
     {
 #if BUILT_SINCE(100)
@@ -198,12 +198,12 @@ static ZunResult ReplayManager_AddedCallbackDemo(ReplayManager *mgr)
         {
             return ZUN_ERROR;
         }
-        for (i32 i = 0; i < ARRAY_SIZE_SIGNED(mgr->replayData->stageReplayData); i++)
+        for (i32 i = 0; i < STAGE_COUNT; i++)
         {
             if (mgr->replayData->stageReplayData[i] != NULL)
             {
                 mgr->replayData->stageReplayData[i] =
-                    OFFSET_PTR(StageReplayData *, mgr->replayData->stageReplayData[i], mgr->replayData);
+                    OFFSET_PTR(ReplayStageData *, mgr->replayData->stageReplayData[i], mgr->replayData);
             }
         }
     }
@@ -212,9 +212,9 @@ static ZunResult ReplayManager_AddedCallbackDemo(ReplayManager *mgr)
         return ZUN_ERROR;
     }
 
-    StageReplayData *replayData = mgr->replayData->stageReplayData[STAGE_INDEX(g_GameManager.currentStage)];
-    g_GameManager.character = mgr->replayData->shottypeChara / SHOTTYPES_PER_CHARACTER;
-    g_GameManager.shotType = mgr->replayData->shottypeChara % SHOTTYPES_PER_CHARACTER;
+    ReplayStageData *replayData = mgr->replayData->stageReplayData[STAGE_INDEX(g_GameManager.currentStage)];
+    g_GameManager.character = mgr->replayData->shottypeId / SHOTTYPES_PER_CHARACTER;
+    g_GameManager.shotType = mgr->replayData->shottypeId % SHOTTYPES_PER_CHARACTER;
     g_GameManager.difficulty = mgr->replayData->difficulty;
     g_GameManager.pointItemsCollected = replayData->pointItemsCollected;
     g_Rng.Initialize(replayData->randomSeed);
@@ -237,10 +237,10 @@ static ZunResult ReplayManager_DeletedCallback(ReplayManager *mgr)
 {
     g_FuncChain.Cut(mgr->drawChain);
     mgr->drawChain = NULL;
-    if (mgr->calcChainDemoHighPrio != NULL)
+    if (mgr->calcChainPlaybackSkipDialog != NULL)
     {
-        g_FuncChain.Cut(mgr->calcChainDemoHighPrio);
-        mgr->calcChainDemoHighPrio = NULL;
+        g_FuncChain.Cut(mgr->calcChainPlaybackSkipDialog);
+        mgr->calcChainPlaybackSkipDialog = NULL;
     }
     ZUN_FREE(g_ReplayManager->replayData);
     ZUN_DELETE(g_ReplayManager);
@@ -248,9 +248,9 @@ static ZunResult ReplayManager_DeletedCallback(ReplayManager *mgr)
     return ZUN_SUCCESS;
 }
 
-ZunResult ReplayManager_RegisterChain(BOOL isDemo, const char *replayPath)
+ZunResult ReplayManager_RegisterChain(BOOL replayMode, const char *replayPath)
 {
-    if (g_Supervisor.framerateMultiplier < 0.99f && !isDemo)
+    if (g_Supervisor.framerateMultiplier < 0.99f && replayMode == REPLAY_RECORDING)
     {
         return ZUN_SUCCESS;
     }
@@ -260,37 +260,39 @@ ZunResult ReplayManager_RegisterChain(BOOL isDemo, const char *replayPath)
         ReplayManager *replayMgr = ZUN_NEW(ReplayManager);
         g_ReplayManager = replayMgr;
         replayMgr->replayData = NULL;
-        replayMgr->isDemo = isDemo;
+        replayMgr->replayMode = replayMode;
         replayMgr->replayPath = replayPath;
-        switch (isDemo)
+        switch (replayMode)
         {
-        case false:
-            replayMgr->calcChain = g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnUpdate);
-            replayMgr->calcChain->addedCallback = (ChainAddedCallback)ReplayManager_AddedCallback;
+        case REPLAY_RECORDING:
+            replayMgr->calcChain = g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnUpdateRecord);
+            replayMgr->calcChain->addedCallback = (ChainAddedCallback)ReplayManager_AddedCallbackRecord;
             replayMgr->calcChain->deletedCallback = (ChainDeletedCallback)ReplayManager_DeletedCallback;
             replayMgr->drawChain = g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnDraw);
             replayMgr->calcChain->arg = replayMgr;
-            if (g_FuncChain.AddToCalcChain(replayMgr->calcChain, TH_CHAIN_PRIO_CALC_REPLAYMANAGER) != ZUN_SUCCESS)
-            {
-                return ZUN_ERROR;
-            }
-            replayMgr->calcChainDemoHighPrio = NULL;
-            break;
-        case true:
-            replayMgr->calcChain = g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnUpdateDemoHighPrio);
-            replayMgr->calcChain->addedCallback = (ChainAddedCallback)ReplayManager_AddedCallbackDemo;
-            replayMgr->calcChain->deletedCallback = (ChainDeletedCallback)ReplayManager_DeletedCallback;
-            replayMgr->drawChain = g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnDraw);
-            replayMgr->calcChain->arg = replayMgr;
-            if (g_FuncChain.AddToCalcChain(replayMgr->calcChain, TH_CHAIN_PRIO_CALC_LOW_PRIO_REPLAYMANAGER_DEMO) !=
+            if (g_FuncChain.AddToCalcChain(replayMgr->calcChain, TH_CHAIN_PRIO_CALC_REPLAYMANAGER_RECORD) !=
                 ZUN_SUCCESS)
             {
                 return ZUN_ERROR;
             }
-            replayMgr->calcChainDemoHighPrio = g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnUpdateDemoLowPrio);
-            replayMgr->calcChainDemoHighPrio->arg = replayMgr;
-            g_FuncChain.AddToCalcChain(replayMgr->calcChainDemoHighPrio,
-                                       TH_CHAIN_PRIO_CALC_HIGH_PRIO_REPLAYMANAGER_DEMO);
+            replayMgr->calcChainPlaybackSkipDialog = NULL;
+            break;
+        case REPLAY_PLAYBACK:
+            replayMgr->calcChain = g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnUpdatePlayback);
+            replayMgr->calcChain->addedCallback = (ChainAddedCallback)ReplayManager_AddedCallbackPlayback;
+            replayMgr->calcChain->deletedCallback = (ChainDeletedCallback)ReplayManager_DeletedCallback;
+            replayMgr->drawChain = g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnDraw);
+            replayMgr->calcChain->arg = replayMgr;
+            if (g_FuncChain.AddToCalcChain(replayMgr->calcChain, TH_CHAIN_PRIO_CALC_REPLAYMANAGER_PLAYBACK) !=
+                ZUN_SUCCESS)
+            {
+                return ZUN_ERROR;
+            }
+            replayMgr->calcChainPlaybackSkipDialog =
+                g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnUpdatePlaybackSkipDialog);
+            replayMgr->calcChainPlaybackSkipDialog->arg = replayMgr;
+            g_FuncChain.AddToCalcChain(replayMgr->calcChainPlaybackSkipDialog,
+                                       TH_CHAIN_PRIO_CALC_REPLAYMANAGER_PLAYBACK_SKIP_DIALOG);
             break;
         }
         replayMgr->drawChain->arg = replayMgr;
@@ -298,16 +300,16 @@ ZunResult ReplayManager_RegisterChain(BOOL isDemo, const char *replayPath)
     }
     else
     {
-        switch (isDemo)
+        switch (replayMode)
         {
-        case false:
-            ReplayManager_AddedCallback(g_ReplayManager);
+        case REPLAY_RECORDING:
+            ReplayManager_AddedCallbackRecord(g_ReplayManager);
             break;
-        case true:
+        case REPLAY_PLAYBACK:
 #if BUILT_SINCE(102g)
-            return ReplayManager_AddedCallbackDemo(g_ReplayManager);
+            return ReplayManager_AddedCallbackPlayback(g_ReplayManager);
 #else
-            ReplayManager_AddedCallbackDemo(g_ReplayManager);
+            ReplayManager_AddedCallbackPlayback(g_ReplayManager);
 #endif
             break;
         }
@@ -321,7 +323,7 @@ void StopRecordingReplay()
     if (mgr != NULL)
     {
         mgr->replayInputs++;
-        mgr->replayInputs->frameNum = mgr->frameId;
+        mgr->replayInputs->frameNum = mgr->frameNum;
         mgr->replayInputs->inputKey = 0;
         mgr->replayInputs++;
         mgr->replayInputs->frameNum = 9999999;
@@ -340,7 +342,7 @@ void SaveReplay(const char *replayPath, const char *replayName)
     if (g_ReplayManager != NULL)
     {
         mgr = g_ReplayManager;
-        if (!mgr->IsDemo())
+        if (mgr->GetMode() == REPLAY_RECORDING)
         {
 #pragma var_order(replayCopy, stageReplayPos, file, csumStagePos, checksum, checksumCursor, obfOffset, obfStagePos,    \
                   obfuscateCursor)
@@ -357,18 +359,17 @@ void SaveReplay(const char *replayPath, const char *replayName)
                 ReplayData replayCopy = *mgr->replayData;
                 StopRecordingReplay();
                 stageReplayPos = sizeof(ReplayData);
-                for (i = 0; i < ARRAY_SIZE_SIGNED(g_ReplayManager->replayData->stageReplayData); i++)
+                for (i = 0; i < STAGE_COUNT; i++)
                 {
                     if (mgr->replayData->stageReplayData[i] != NULL)
                     {
-                        replayCopy.stageReplayData[i] = (StageReplayData *)stageReplayPos;
-                        stageReplayPos +=
-                            (sptr)mgr->replayInputStageBookmarks[i] - (sptr)mgr->replayData->stageReplayData[i];
+                        replayCopy.stageReplayData[i] = (ReplayStageData *)stageReplayPos;
+                        stageReplayPos += REPLAY_STAGE_DATA_SIZE(mgr, i);
                     }
                 }
                 DebugPrint("%s write ...\n", replayPath);
                 replayCopy.score = g_GameManager.guiScore;
-                slowDown = (g_Supervisor.unk1b4 / g_Supervisor.unk1b8 - 0.5f) * 2.0f;
+                slowDown = (g_Supervisor.effectiveTotalFrameTime / g_Supervisor.targetTotalFrameTime - 0.5f) * 2.0f;
                 if (slowDown < 0.0f)
                 {
                     slowDown = 0.0f;
@@ -395,13 +396,12 @@ void SaveReplay(const char *replayPath, const char *replayName)
                 {
                     checksum += *checksumCursor;
                 }
-                for (i = 0; i < ARRAY_SIZE_SIGNED(mgr->replayData->stageReplayData); i++)
+                for (i = 0; i < STAGE_COUNT; i++)
                 {
                     if (mgr->replayData->stageReplayData[i] != NULL)
                     {
                         checksumCursor = (u8 *)mgr->replayData->stageReplayData[i];
-                        for (csumStagePos = 0; csumStagePos < (sptr)mgr->replayInputStageBookmarks[i] -
-                                                                  (sptr)mgr->replayData->stageReplayData[i];
+                        for (csumStagePos = 0; csumStagePos < REPLAY_STAGE_DATA_SIZE(mgr, i);
                              csumStagePos++, checksumCursor++)
                         {
                             checksum += *checksumCursor;
@@ -418,13 +418,12 @@ void SaveReplay(const char *replayPath, const char *replayName)
                     *obfuscateCursor += obfOffset;
                     obfOffset += 7;
                 }
-                for (i = 0; i < ARRAY_SIZE_SIGNED(mgr->replayData->stageReplayData); i++)
+                for (i = 0; i < STAGE_COUNT; i++)
                 {
                     if (mgr->replayData->stageReplayData[i] != NULL)
                     {
                         obfuscateCursor = (u8 *)mgr->replayData->stageReplayData[i];
-                        for (obfStagePos = 0; obfStagePos < (sptr)mgr->replayInputStageBookmarks[i] -
-                                                                (sptr)mgr->replayData->stageReplayData[i];
+                        for (obfStagePos = 0; obfStagePos < REPLAY_STAGE_DATA_SIZE(mgr, i);
                              obfStagePos++, obfuscateCursor++)
                         {
                             *obfuscateCursor += obfOffset;
@@ -436,23 +435,20 @@ void SaveReplay(const char *replayPath, const char *replayName)
                 // Write the data to the replay file.
                 file = fopen(replayPath, "wb");
                 fwrite(&replayCopy, sizeof(ReplayData), 1, file);
-                for (i = 0; i < ARRAY_SIZE_SIGNED(mgr->replayData->stageReplayData); i++)
+                for (i = 0; i < STAGE_COUNT; i++)
                 {
                     if (mgr->replayData->stageReplayData[i] != NULL)
                     {
-                        fwrite(mgr->replayData->stageReplayData[i], 1,
-                               (sptr)mgr->replayInputStageBookmarks[i] - (sptr)mgr->replayData->stageReplayData[i],
-                               file);
+                        fwrite(mgr->replayData->stageReplayData[i], 1, REPLAY_STAGE_DATA_SIZE(mgr, i), file);
                     }
                 }
                 fclose(file);
             }
-            for (i = 0; i < ARRAY_SIZE_SIGNED(mgr->replayData->stageReplayData); i++)
+            for (i = 0; i < STAGE_COUNT; i++)
             {
                 if (g_ReplayManager->replayData->stageReplayData[i] != NULL)
                 {
-                    DebugPrint("Replay Size %d\n",
-                               (sptr)mgr->replayInputStageBookmarks[i] - (sptr)mgr->replayData->stageReplayData[i]);
+                    DebugPrint("Replay Size %d\n", REPLAY_STAGE_DATA_SIZE(mgr, i));
                     ZUN_FREE(g_ReplayManager->replayData->stageReplayData[i]);
                 }
             }

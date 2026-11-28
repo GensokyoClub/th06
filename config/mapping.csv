@@ -237,8 +237,8 @@ th06::GameWindow_InitD3dRendering,0x420e60,0x5b2,default,,void
 th06::GameWindow_InitD3dDevice,0x421420,0x4d9,default,,void
 th06::CheckForRunningGameInstance,0x421900,0x4d,__stdcall,,i32
 th06::GameErrorContext::Flush,0x421950,0x7e,__thiscall,,void,GameErrorContext*
-th06::AnmManager::ReleaseSurfaces,0x4219d0,0x68,__thiscall,,void,AnmManager*
-th06::AnmManager::TakeScreenshotIfRequested,0x421a40,0x5e,__thiscall,,void,AnmManager*
+th06::AnmManager::ReleaseCurrentSurfaces,0x4219d0,0x68,__thiscall,,void,AnmManager*
+th06::AnmManager::BackBufferEffects,0x421a40,0x5e,__thiscall,,void,AnmManager*
 th06::MidiDevice::MidiDevice,0x421aa0,0x21,__thiscall,,u32*,MidiDevice*
 th06::MidiDevice::~MidiDevice,0x421ad0,0x13,__thiscall,,void,MidiDevice*
 th06::MidiDevice::OpenDevice,0x421af0,0x59,__thiscall,,bool,MidiDevice*,u32
@@ -332,12 +332,12 @@ th06::Player_DeletedCallback,0x42a0b0,0x24,default,,ZunResult,Player*
 th06::Player_CutChain,0x42a0e0,0x55,default,,void
 th06::ValidateReplayData,0x42a140,0x100,default,,ZunResult,ReplayData*,i32
 th06::ReplayManager_RegisterChain,0x42a240,0x228,default,,ZunResult,i32,char*
-th06::ReplayManager_OnUpdate,0x42a470,0x97,default,,ChainCallbackResult,ReplayManager*
-th06::ReplayManager_OnUpdateDemoLowPrio,0x42a510,0x51,default,,ChainCallbackResult,ReplayManager*
-th06::ReplayManager_OnUpdateDemoHighPrio,0x42a570,0xf2,default,,ChainCallbackResult,ReplayManager*
+th06::ReplayManager_OnUpdateRecord,0x42a470,0x97,default,,ChainCallbackResult,ReplayManager*
+th06::ReplayManager_OnUpdatePlaybackSkipDialog,0x42a510,0x51,default,,ChainCallbackResult,ReplayManager*
+th06::ReplayManager_OnUpdatePlayback,0x42a570,0xf2,default,,ChainCallbackResult,ReplayManager*
 th06::ReplayManager_OnDraw,0x42a670,0xa,default,,ChainCallbackResult,ReplayManager*
-th06::ReplayManager_AddedCallback,0x42a680,0x1bd,default,,ZunResult,ReplayManager*
-th06::ReplayManager_AddedCallbackDemo,0x42a840,0x1d5,default,,ZunResult,ReplayManager*
+th06::ReplayManager_AddedCallbackRecord,0x42a680,0x1bd,default,,ZunResult,ReplayManager*
+th06::ReplayManager_AddedCallbackPlayback,0x42a840,0x1d5,default,,ZunResult,ReplayManager*
 th06::ReplayManager_DeletedCallback,0x42aa20,0x8c,default,,ZunResult,ReplayManager*
 th06::StopRecordingReplay,0x42aab0,0x7b,default,,void
 th06::SaveReplay,0x42ab30,0x5a9,default,,void,char*,char*
@@ -395,8 +395,8 @@ th06::AnmManager::LoadTexture,0x431920,0xed,__thiscall,,ZunResult,AnmManager*,i3
 th06::AnmManager::LoadTextureAlphaChannel,0x431a10,0x35f,__thiscall,,ZunResult,AnmManager*,i32,char*,i32,unsigned long
 th06::AnmManager::CreateEmptyTexture,0x431d70,0x42,__thiscall,,ZunResult,AnmManager*,u32,u32,u32,u32
 th06::AnmManager::LoadAnm,0x431dc0,0x270,__thiscall,,ZunResult,AnmManager*,i32,char*,i32
-th06::AnmManager::ReleaseAnm,0x432030,0x1a2,__thiscall,,void,AnmManager*,i32
-th06::AnmManager::ReleaseTexture,0x4321e0,0x7d,__thiscall,,void,AnmManager*,i32
+th06::AnmManager::UnloadAnm,0x432030,0x1a2,__thiscall,,void,AnmManager*,i32
+th06::AnmManager::UnloadTexture,0x4321e0,0x7d,__thiscall,,void,AnmManager*,i32
 th06::AnmManager::LoadSprite,0x432260,0x13b,__thiscall,,void,AnmManager*,u32,AnmLoadedSprite*
 th06::AnmManager::SetSprite,0x4323a0,0x90,__thiscall,,ZunResult,AnmManager*,AnmVm*,i32
 th06::AnmManager::SetAndExecuteScript,0x432430,0x97,__thiscall,,void,AnmManager*,AnmVm*,AnmRawInstr*
@@ -414,10 +414,10 @@ th06::AnmManager::DrawTextToTextureLeft,0x434b60,0xdb,default,varargs,void,AnmMa
 th06::AnmManager::DrawTextToTextureRight,0x434c40,0x1dc,default,varargs,void,AnmManager*,AnmVm*,D3DCOLOR,D3DCOLOR,char*
 th06::AnmManager::DrawTextToTextureCenter,0x434e20,0x1e2,default,varargs,void,AnmManager*,AnmVm*,D3DCOLOR,D3DCOLOR,char*
 th06::AnmManager::LoadSurface,0x435010,0x25b,__thiscall,,ZunResult,AnmManager*,u32,char*
-th06::AnmManager::ReleaseSurface,0x435270,0x8f,__thiscall,,void,AnmManager*,i32
+th06::AnmManager::UnloadSurface,0x435270,0x8f,__thiscall,,void,AnmManager*,i32
 th06::AnmManager::CopySurfaceToBackBuffer,0x435300,0x1bd,__thiscall,,void,AnmManager*,i32,long,long,long,long
-th06::AnmManager::DrawEndingRect,0x4354c0,0x1a8,__thiscall,,void,AnmManager*,i32,i32,i32,i32,i32,i32,i32
-th06::AnmManager::TakeScreenshot,0x435670,0xed,__thiscall,,void,AnmManager*,i32,i32,i32,i32,i32
+th06::AnmManager::CopySurfaceToBackBuffer,0x4354c0,0x1a8,__thiscall,,void,AnmManager*,i32,i32,i32,i32,i32,i32,i32
+th06::AnmManager::CopyBackBufferToTexture,0x435670,0xed,__thiscall,,void,AnmManager*,i32,i32,i32,i32,i32
 th06::MainMenu::MainMenu,0x43575d,0x42,__thiscall,,void,MainMenu*
 th06::MainMenu_OnUpdate,0x43579f,0x1d31,__stdcall,,ChainCallbackResult,MainMenu*
 th06::MoveCursor,0x43753c,0x136,default,,i32,MainMenu*,i32

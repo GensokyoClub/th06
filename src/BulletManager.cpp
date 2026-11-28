@@ -110,7 +110,7 @@ const BulletSpriteInfo g_BulletAnmScripts[] = {
 
 void BulletManager::InitializeToZero()
 {
-    memset(this, 0, sizeof(BulletManager));
+    ZERO_MEMORY(this);
 }
 
 BulletManager::BulletManager()
@@ -418,7 +418,7 @@ void BulletManager::DespawnBullets(BOOL spawnCancelItems)
         if (spawnCancelItems)
         {
             g_ItemManager.SpawnItem(&bullet->pos, ITEM_STAR, ITEM_STATE_MAGNETED);
-            memset(bullet, 0, sizeof(Bullet));
+            ZERO_MEMORY(bullet);
         }
         else
         {
@@ -860,12 +860,12 @@ static ChainCallbackResult BulletManager_OnUpdate(BulletManager *mgr)
                     !(curBullet->exFlags & EX_ANGLE_PLAYER) && !(curBullet->exFlags & EX_BOUNCE_TBLR) &&
                     !(curBullet->exFlags & EX_BOUNCE_TLR) && curBullet->outOfBoundsTime == 0)
                 {
-                    memset(curBullet, 0, sizeof(Bullet));
+                    ZERO_MEMORY(curBullet);
                     continue;
                 }
                 else if (++curBullet->outOfBoundsTime >= 256)
                 {
-                    memset(curBullet, 0, sizeof(Bullet));
+                    ZERO_MEMORY(curBullet);
                     continue;
                 }
             }
@@ -908,7 +908,7 @@ static ChainCallbackResult BulletManager_OnUpdate(BulletManager *mgr)
             curBullet->pos += curBullet->velocity / 2.0f * g_Supervisor.gameSpeed;
             if (g_AnmManager->RunAnm(&curBullet->despawnEffect) != SCRIPT_RUNNING)
             {
-                memset(curBullet, 0, sizeof(Bullet));
+                ZERO_MEMORY(curBullet);
                 continue;
             }
             break;
@@ -1400,7 +1400,7 @@ static ZunResult BulletManager_AddedCallback(BulletManager *mgr)
         }
     }
 
-    memset(&g_ItemManager, 0, sizeof(ItemManager));
+    ZERO_MEMORY(&g_ItemManager);
     return ZUN_SUCCESS;
 }
 
@@ -1408,8 +1408,8 @@ static ZunResult BulletManager_DeletedCallback(BulletManager *arg)
 {
     if (g_Supervisor.IsNotLoadingNextStage())
     {
-        g_AnmManager->ReleaseAnm(ANM_FILE_BULLET3);
-        g_AnmManager->ReleaseAnm(ANM_FILE_BULLET4);
+        g_AnmManager->UnloadAnm(ANM_FILE_BULLET3);
+        g_AnmManager->UnloadAnm(ANM_FILE_BULLET4);
     }
 
     return ZUN_SUCCESS;

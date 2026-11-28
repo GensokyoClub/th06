@@ -93,12 +93,12 @@ class TextHelper
     bool TryAllocateBuffer(i32 width, i32 height, D3DFORMAT format);
     FormatInfo *GetFormatInfo(D3DFORMAT format);
     bool ReleaseBuffer();
-    bool InvertAlpha(i32 x, i32 y, i32 spriteWidth, i32 fontHeight);
+    bool InvertAlpha(i32 x, i32 y, i32 width, i32 height);
     bool CopyTextToSurface(LPDIRECT3DSURFACE8 outSurface);
     bool SetAlpha(u8 alpha);
 
-    bool DrawString(i32 x, i32 y, i32 fontSize, COLORREF color, COLORREF shadow, const char *text);
-    bool DrawStringWithFont(i32 x, i32 y, HFONT font, COLORREF color, COLORREF shadow, const char *text);
+    bool DrawString(i32 x, i32 y, i32 fontSize, D3DCOLOR color, D3DCOLOR shadow, const char *text);
+    bool DrawStringWithFont(i32 x, i32 y, HFONT font, D3DCOLOR color, D3DCOLOR shadow, const char *text);
 
     bool IsAllocated()
     {
@@ -230,7 +230,7 @@ bool TextHelper::TryAllocateBuffer(i32 width, i32 height, D3DFORMAT format)
     i32 imageWidthInBytes;
 
     this->ReleaseBuffer();
-    memset(&bitmapInfo, 0, sizeof(BITMAPV4HEADER));
+    ZERO_MEMORY(&bitmapInfo);
     formatInfo = this->GetFormatInfo(format);
     if (formatInfo == NULL)
     {
@@ -326,12 +326,12 @@ bool TextHelper::SetAlpha(u8 alpha)
 }
 
 #pragma var_order(bufferRegion, i, doubleArea)
-bool TextHelper::InvertAlpha(i32 x, i32 y, i32 spriteWidth, i32 fontHeight)
+bool TextHelper::InvertAlpha(i32 x, i32 y, i32 width, i32 height)
 {
     i32 i;
 
-    i32 doubleArea = spriteWidth * fontHeight * 2;
-    u8 *bufferRegion = &this->GetBuffer()[y * spriteWidth * 2];
+    i32 doubleArea = width * height * 2;
+    u8 *bufferRegion = &this->GetBuffer()[y * width * 2];
     switch (this->format)
     {
     case D3DFMT_A8R8G8B8:
@@ -372,7 +372,7 @@ bool TextHelper::InvertAlpha(i32 x, i32 y, i32 spriteWidth, i32 fontHeight)
     return true;
 }
 
-bool TextHelper::DrawString(i32 x, i32 y, i32 fontSize, COLORREF color, COLORREF shadow, const char *text)
+bool TextHelper::DrawString(i32 x, i32 y, i32 fontSize, D3DCOLOR color, D3DCOLOR shadow, const char *text)
 {
     TextFont font;
     font.SetFontSize(fontSize, 0);
@@ -380,7 +380,7 @@ bool TextHelper::DrawString(i32 x, i32 y, i32 fontSize, COLORREF color, COLORREF
     return DrawStringWithFont(x, y, font.GetFont(), color, shadow, text);
 }
 
-bool TextHelper::DrawStringWithFont(i32 x, i32 y, HFONT font, COLORREF color, COLORREF shadow, const char *text)
+bool TextHelper::DrawStringWithFont(i32 x, i32 y, HFONT font, D3DCOLOR color, D3DCOLOR shadow, const char *text)
 {
     if (text == NULL)
     {
@@ -388,7 +388,7 @@ bool TextHelper::DrawStringWithFont(i32 x, i32 y, HFONT font, COLORREF color, CO
     }
     HGDIOBJ previous = SelectObject(hdc, font);
     SetBkMode(hdc, TRANSPARENT);
-    if (shadow != (COLORREF)-1)
+    if (shadow != (D3DCOLOR)-1)
     {
         SetTextColor(hdc, shadow);
         RECT r0 = {x, y, x + width - 2, y + height - 2};
@@ -515,7 +515,7 @@ void TextHelper_RenderTextToTexture(i32 xPos, i32 yPos, i32 spriteWidth, i32 spr
         LPDIRECT3DSURFACE8 destSurface;
         outTexture->GetSurfaceLevel(0, &destSurface);
         D3DXLoadSurfaceFromSurface(destSurface, NULL, &destRect, g_TextBufferSurface, NULL, &srcRect,
-                                   D3DX_FILTER_TRIANGLE, 0);
+                                   D3DX_FILTER_TRIANGLE, COLOR_NONE);
         SAFE_RELEASE(destSurface);
     }
 }

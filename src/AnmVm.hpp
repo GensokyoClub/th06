@@ -28,9 +28,12 @@ struct AnmLoadedSprite
     f32 height;
     f32 width;
 
-    i32 spriteId;
+    i32 uniqueId;
 };
 ZUN_ASSERT_TYPE(AnmLoadedSprite, 0x38, 4);
+
+#define NO_TEXTURE (-1)
+#define IS_VALID_TEXTURE_ID(textureId) ((textureId) >= 0)
 
 enum AnmOpcode
 {
@@ -223,11 +226,18 @@ ZUN_ASSERT_TYPE(AnmVmBase, 0x90, 4);
 
 #define ANM_TEXT_SIZE(text, fontSize) strlen(text) * (f32)(fontSize)
 
+#define NO_SPRITE (-1)
+#define IS_VALID_SPRITE_ID(spriteId) ((spriteId) >= 0)
+
+// NOTE: Used with ANM, ECL, and MSG
+#define NO_SCRIPT (-1)
+#define IS_VALID_SCRIPT_ID(scriptId) ((scriptId) >= 0)
+
 struct AnmVm : AnmVmBase
 {
     AnmVm()
     {
-        this->spriteId = -1;
+        this->spriteId = NO_SPRITE;
     }
 
     BOOL IsVisible()

@@ -135,7 +135,7 @@ struct Supervisor
 {
     Supervisor()
     {
-        memset(this, 0, sizeof(Supervisor));
+        ZERO_MEMORY(this);
     }
 
     BOOL ReadMidiFile(u32 midiFileIdx, const char *path);
@@ -272,8 +272,8 @@ struct Supervisor
 
     MidiOutput *midiOutput;
 
-    f32 unk1b4;
-    f32 unk1b8;
+    f32 effectiveTotalFrameTime;
+    f32 targetTotalFrameTime;
 
     Pbg3Archive *pbg3Archives[16];
     Pbg3ArchiveName pbg3ArchiveNames[16];

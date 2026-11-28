@@ -78,7 +78,7 @@ struct SoundPlayer
 {
     SoundPlayer()
     {
-        memset(this, 0, sizeof(SoundPlayer));
+        ZERO_MEMORY(this);
         for (i32 i = 0; i < SOUND_EFFECT_COUNT; i++)
         {
             this->unk408[i] = -1;

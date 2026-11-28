@@ -22,7 +22,7 @@ struct EnemyShooter
     // Builds before 2002-08-25 (1.00 to 1.02c) leave EnemyShooter locals uninitialized.
     EnemyShooter()
     {
-        memset(this, 0, sizeof(EnemyShooter));
+        ZERO_MEMORY(this);
     }
 #endif
 

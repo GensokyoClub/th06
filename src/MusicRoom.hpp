@@ -7,16 +7,18 @@
 
 namespace th06
 {
+#define DESCRIPTION_LINE_LENGTH 32
+
 struct TrackDescriptor
 {
     TrackDescriptor()
     {
-        memset(this, 0, sizeof(TrackDescriptor));
+        ZERO_MEMORY(this);
     }
 
     char path[64];
     char title[34];
-    char description[8][66];
+    char description[8][(DESCRIPTION_LINE_LENGTH + 1) * 2];
 };
 ZUN_ASSERT_TYPE(TrackDescriptor, 0x272, 1);
 
@@ -24,7 +26,7 @@ struct MusicRoom
 {
     MusicRoom()
     {
-        memset(this, 0, sizeof(MusicRoom));
+        ZERO_MEMORY(this);
     }
 
     BOOL ProcessInput();

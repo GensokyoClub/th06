@@ -476,12 +476,12 @@ u16 Controller::GetControllerInput(u16 buttons)
     HRESULT aaa;
 
 #if BUILT_BEFORE(102)
-    memset(&aa, 0, sizeof(aa));
+    ZERO_MEMORY(&aa);
 #endif
     if (g_Supervisor.controller == NULL)
     {
 #if BUILT_SINCE(102g)
-        memset(&aa, 0, sizeof(aa));
+        ZERO_MEMORY(&aa);
         aa.dwSize = sizeof(JOYINFOEX);
         aa.dwFlags = JOY_RETURNALL;
 
@@ -621,7 +621,7 @@ u16 Controller::GetControllerInput(u16 buttons)
 #endif
         {
 #if BUILT_SINCE(102f)
-            memset(&a0, 0, sizeof(a0));
+            ZERO_MEMORY(&a0);
 #endif
 
 #if BUILT_SINCE(102c)
@@ -774,7 +774,7 @@ u8 *th06::Controller::GetControllerState()
 {
     static u8 g_ControllerData[128];
 
-    memset(&g_ControllerData, 0, sizeof(g_ControllerData));
+    ZERO_MEMORY(&g_ControllerData);
 
     if (g_Supervisor.controller == NULL)
 #pragma var_order(joyinfoex, joyButtonBit, joyButtonIndex)
@@ -784,7 +784,7 @@ u8 *th06::Controller::GetControllerState()
         u32 joyButtonBit;
         u32 joyButtonIndex;
 
-        memset(&joyinfoex, 0, sizeof(JOYINFOEX));
+        ZERO_MEMORY(&joyinfoex);
         joyinfoex.dwSize = sizeof(JOYINFOEX);
         joyinfoex.dwFlags = JOY_RETURNALL;
         if (joyGetPosEx(JOYSTICKID1, &joyinfoex) != JOYERR_NOERROR)

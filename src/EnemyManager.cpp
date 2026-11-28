@@ -32,12 +32,12 @@ void EnemyManager::Initialize()
     i32 i;
 
     Enemy *enemy = &this->enemies[0];
-    memset(this, 0, sizeof(EnemyManager));
+    ZERO_MEMORY(this);
     enemy = &this->enemyTemplate;
-    memset(enemy, 0, sizeof(Enemy));
+    ZERO_MEMORY(enemy);
     for (i = 0; i < ENEMY_ANM_SLOTS; i++)
     {
-        enemy->vms[i].scriptId = -1;
+        enemy->vms[i].scriptId = NO_SCRIPT;
     }
     enemy->flags.isSlotOccupied = true;
     enemy->phaseTimer = 0;
@@ -542,9 +542,10 @@ static ChainCallbackResult EnemyManager_OnUpdate(EnemyManager *mgr)
         curEnemy->color = curEnemy->primaryVm.color;
         for (j = 0; j < ENEMY_ANM_SLOTS; j++)
         {
-            if (curEnemy->vms[j].scriptId >= 0 && g_AnmManager->RunAnm(&curEnemy->vms[j]) != SCRIPT_RUNNING)
+            if (IS_VALID_SCRIPT_ID(curEnemy->vms[j].scriptId) &&
+                g_AnmManager->RunAnm(&curEnemy->vms[j]) != SCRIPT_RUNNING)
             {
-                curEnemy->vms[j].scriptId = -1;
+                curEnemy->vms[j].scriptId = NO_SCRIPT;
             }
         }
         hitByBomb = false;
@@ -733,7 +734,7 @@ static ChainCallbackResult EnemyManager_OnDraw(EnemyManager *mgr)
         curEnemyVm = &curEnemy->vms[0];
         for (j = 0; j < ENEMY_ANM_SLOTS / 2; j++, curEnemyVm++)
         {
-            if (curEnemyVm->scriptId >= 0)
+            if (IS_VALID_SCRIPT_ID(curEnemyVm->scriptId))
             {
                 if (curEnemyVm->autoRotate != AnmAutoRotate_Off)
                 {
@@ -753,7 +754,7 @@ static ChainCallbackResult EnemyManager_OnDraw(EnemyManager *mgr)
         g_AnmManager->Draw3D(&curEnemy->primaryVm);
         for (j = ENEMY_ANM_SLOTS / 2; j < ENEMY_ANM_SLOTS; j++, curEnemyVm++)
         {
-            if (curEnemyVm->scriptId >= 0)
+            if (IS_VALID_SCRIPT_ID(curEnemyVm->scriptId))
             {
                 if (curEnemyVm->autoRotate != AnmAutoRotate_Off)
                 {
@@ -794,8 +795,8 @@ static ZunResult EnemyManager_AddedCallback(EnemyManager *enemyManager)
 
 static ZunResult EnemyManager_DeletedCallback(EnemyManager *mgr)
 {
-    g_AnmManager->ReleaseAnm(ANM_FILE_ENEMY2);
-    g_AnmManager->ReleaseAnm(ANM_FILE_ENEMY);
+    g_AnmManager->UnloadAnm(ANM_FILE_ENEMY2);
+    g_AnmManager->UnloadAnm(ANM_FILE_ENEMY);
     return ZUN_SUCCESS;
 }
 

@@ -113,7 +113,7 @@ ChainElem g_GuiDrawChain;
 
 BOOL Gui::IsStageFinished()
 {
-    return this->impl->stageResultScreen.spriteId >= 0 && this->impl->stageResultScreen.IsStopped();
+    return IS_VALID_SPRITE_ID(this->impl->stageResultScreen.spriteId) && this->impl->stageResultScreen.IsStopped();
 }
 
 void Gui::EndPlayerSpellcard()
@@ -330,7 +330,7 @@ ZunResult Gui::ActualAddedCallback()
 {
     if (g_Supervisor.IsNotLoadingNextStage())
     {
-        memset(this->impl, 0, sizeof(GuiImpl));
+        ZERO_MEMORY(this->impl);
         if (g_AnmManager->LoadAnm(ANM_FILE_FRONT, "data/front.anm", ANM_OFFSET_FRONT) != ZUN_SUCCESS)
         {
             return ZUN_ERROR;
@@ -339,7 +339,7 @@ ZunResult Gui::ActualAddedCallback()
         {
             return ZUN_ERROR;
         }
-        this->impl->stageResultScreen.spriteId = -1;
+        this->impl->stageResultScreen.spriteId = NO_SPRITE;
         switch (g_GameManager.character)
         {
         case REIMU:
@@ -525,7 +525,7 @@ ZunResult Gui::ActualAddedCallback()
     this->impl->songNameSprite.fontHeight = DEFAULT_ANM_FONT_SIZE + 1;
     g_AnmManager->DrawTextToTextureRight(&this->impl->songNameSprite, COLOR_RGB(COLOR_LIGHTCYAN),
                                          COLOR_RGB(COLOR_BLACK), TH_SONG_NAME, g_Stage.stdFile->songNames[0]);
-    this->impl->msg.currentMsgId = -1;
+    this->impl->msg.currentMsgId = NO_SCRIPT;
     this->impl->finishedStage = FALSE;
     this->impl->bonusScore.isShown = false;
     this->impl->fullPowerMode.isShown = false;
@@ -547,7 +547,7 @@ ZunResult Gui::LoadMsg(const char *path)
         g_GameErrorContext.Log(TH_ERR_GUI_MSG_FILE_CORRUPTED, path);
         return ZUN_ERROR;
     }
-    this->impl->msg.currentMsgId = -1;
+    this->impl->msg.currentMsgId = NO_SCRIPT;
     this->impl->msg.currentInstr = NULL;
     for (i32 i = 0; i < this->impl->msg.msgFile->numInstrs; i++)
     {
@@ -577,12 +577,12 @@ void GuiImpl::MsgRead(i32 msgId)
         return;
     }
     MsgRawHeader *msgFile = this->msg.msgFile;
-    memset(&this->msg, 0, sizeof(MsgVm));
+    ZERO_MEMORY(&this->msg);
     this->msg.currentMsgId = msgId;
     this->msg.msgFile = msgFile;
     this->msg.currentInstr = this->msg.msgFile->instrs[msgId];
-    this->msg.dialogueLines[0].scriptId = -1;
-    this->msg.dialogueLines[1].scriptId = -1;
+    this->msg.dialogueLines[0].scriptId = NO_SCRIPT;
+    this->msg.dialogueLines[1].scriptId = NO_SCRIPT;
     this->msg.fontSize = DEFAULT_ANM_FONT_SIZE;
     this->msg.textColors[0] = COLOR_RGB(COLOR_GUI_1);
     this->msg.textColors[1] = COLOR_RGB(COLOR_GUI_2);
@@ -611,7 +611,7 @@ ZunResult GuiImpl::RunMsg()
 {
     void *args;
 
-    if (this->msg.currentMsgId < 0)
+    if (!IS_VALID_SCRIPT_ID(this->msg.currentMsgId))
     {
         return ZUN_ERROR;
     }
@@ -644,7 +644,11 @@ ZunResult GuiImpl::RunMsg()
             break;
         case MSG_OPCODE_TEXT_DIALOGUE:
             args = this->msg.currentInstr->args;
-            if (SHORT_ARG(1) == 0 && this->msg.dialogueLines[1].scriptId >= 0)
+<<<<<<< Updated upstream
+            //
+=======
+>>>>>>> Stashed changes
+            if (SHORT_ARG(1) == 0 && IS_VALID_SCRIPT_ID(this->msg.dialogueLines[1].scriptId))
             {
                 g_AnmManager->DrawTextToTextureLeft(&this->msg.dialogueLines[1], this->msg.textColors[SHORT_ARG(0)],
                                                     this->msg.textShadowColors[SHORT_ARG(0)], " ");
@@ -794,7 +798,7 @@ ZunResult GuiImpl::DrawDialogue()
 {
     f32 dialogueBoxHeight;
 
-    if (this->msg.currentMsgId < 0)
+    if (!IS_VALID_SCRIPT_ID(this->msg.currentMsgId))
     {
         return ZUN_ERROR;
     }
@@ -869,19 +873,19 @@ BOOL Gui::MsgWait()
     {
         return false;
     }
-    return this->impl->msg.currentMsgId >= 0;
+    return IS_VALID_SCRIPT_ID(this->impl->msg.currentMsgId);
 }
 
 BOOL Gui::IsMsgActive()
 {
-    return this->impl->msg.currentMsgId >= 0;
+    return IS_VALID_SCRIPT_ID(this->impl->msg.currentMsgId);
 }
 
 void Gui::UpdateStageElements()
 {
     for (i32 i = 0; i < ARRAY_SIZE_SIGNED(this->impl->vms); i++)
     {
-        if (i == 19 && this->impl->msg.currentMsgId < 0)
+        if (i == 19 && !IS_VALID_SCRIPT_ID(this->impl->msg.currentMsgId))
         {
             if (this->bossPresent)
             {
@@ -960,16 +964,17 @@ void Gui::UpdateStageElements()
     g_AnmManager->RunAnm(&this->impl->bombSpellcardName);
     g_AnmManager->RunAnm(&this->impl->enemySpellcardPortrait);
     g_AnmManager->RunAnm(&this->impl->enemySpellcardName);
-    if (this->impl->stageResultScreen.spriteId >= 0 &&
+    if (IS_VALID_SPRITE_ID(this->impl->stageResultScreen.spriteId) &&
         g_AnmManager->RunAnm(&this->impl->stageResultScreen) != SCRIPT_RUNNING)
     {
-        this->impl->stageResultScreen.spriteId = -1;
+        this->impl->stageResultScreen.spriteId = NO_SPRITE;
     }
     if (this->impl->bonusScore.isShown)
     {
         if (this->impl->bonusScore.timer < 30)
         {
-            this->impl->bonusScore.pos.x = GAME_REGION_POS_RIGHT + -312.0f * (f32)this->impl->bonusScore.timer / 30.0f;
+            this->impl->bonusScore.pos.x =
+                GAME_REGION_POS_RIGHT + RAMP_UP(-312.0f, (f32)this->impl->bonusScore.timer, 30.0f);
         }
         else
         {
@@ -1072,7 +1077,7 @@ void Gui::DrawGameScene()
     f32 yPos;
 
 #pragma var_order(cappedSpellcardSecondsRemaining, bossLivesColor, textPos)
-    if (this->impl->msg.currentMsgId < 0 && (this->bossPresent + this->impl->bossHealthBarState) > 0)
+    if (!IS_VALID_SCRIPT_ID(this->impl->msg.currentMsgId) && (this->bossPresent + this->impl->bossHealthBarState) > 0)
     {
         vm = &this->impl->vms[19];
         g_AnmManager->Draw2D(vm);
@@ -1087,6 +1092,7 @@ void Gui::DrawGameScene()
         g_AsciiManager.SetColor(COLOR_SET_ALPHA(COLOR_LIGHT_YELLOW, this->bossUIAlpha));
         g_AsciiManager.AddFormatText(&textPos, "%d", this->bossLifeCount);
         textPos = D3DXVECTOR3(384.0f, 16.0f, 0.0f);
+
         D3DCOLOR bossLivesColor;
         if (this->spellcardSecondsRemaining >= 20)
         {
@@ -1384,7 +1390,7 @@ void Gui::DrawStageElements()
         g_AnmManager->Draw2D(&this->impl->enemySpellcardBackground);
         g_AnmManager->Draw2D(&this->impl->enemySpellcardName);
     }
-    if (this->impl->stageResultScreen.spriteId >= 0)
+    if (IS_VALID_SPRITE_ID(this->impl->stageResultScreen.spriteId))
     {
         g_Supervisor.viewport.X = g_GameManager.gameRegionPosition.x;
         g_Supervisor.viewport.Y = g_GameManager.gameRegionPosition.y;
@@ -1403,17 +1409,17 @@ ZunResult Gui_AddedCallback(Gui *gui)
 
 ZunResult Gui_DeletedCallback(Gui *gui)
 {
-    g_AnmManager->ReleaseAnm(ANM_FILE_FACE_STAGE_A);
-    g_AnmManager->ReleaseAnm(ANM_FILE_FACE_STAGE_B);
-    g_AnmManager->ReleaseAnm(ANM_FILE_FACE_STAGE_C);
+    g_AnmManager->UnloadAnm(ANM_FILE_FACE_STAGE_A);
+    g_AnmManager->UnloadAnm(ANM_FILE_FACE_STAGE_B);
+    g_AnmManager->UnloadAnm(ANM_FILE_FACE_STAGE_C);
     gui->FreeMsgFile();
     if (g_Supervisor.IsNotLoadingNextStage())
     {
-        g_AnmManager->ReleaseAnm(ANM_FILE_FRONT);
-        g_AnmManager->ReleaseAnm(ANM_FILE_LOADING);
-        g_AnmManager->ReleaseAnm(ANM_FILE_FACE_CHARA_A);
-        g_AnmManager->ReleaseAnm(ANM_FILE_FACE_CHARA_B);
-        g_AnmManager->ReleaseAnm(ANM_FILE_FACE_CHARA_C);
+        g_AnmManager->UnloadAnm(ANM_FILE_FRONT);
+        g_AnmManager->UnloadAnm(ANM_FILE_LOADING);
+        g_AnmManager->UnloadAnm(ANM_FILE_FACE_CHARA_A);
+        g_AnmManager->UnloadAnm(ANM_FILE_FACE_CHARA_B);
+        g_AnmManager->UnloadAnm(ANM_FILE_FACE_CHARA_C);
         ZUN_DELETE(gui->impl);
     }
     return ZUN_SUCCESS;
@@ -1424,7 +1430,7 @@ ZunResult Gui_RegisterChain()
     Gui *gui = &g_Gui;
     if (g_Supervisor.IsNotLoadingNextStage())
     {
-        memset(gui, 0, sizeof(Gui));
+        ZERO_MEMORY(gui);
         gui->impl = ZUN_NEW(GuiImpl);
     }
     g_GuiExecChain.SetCallback((ChainCallback)Gui_OnUpdate);

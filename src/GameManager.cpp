@@ -86,7 +86,7 @@ ChainCallbackResult GameManager_OnUpdate(GameManager *gameManager)
 #endif
     }
 
-    gameManager->isInMenu = (BOOL)(!gameManager->isInRetryMenu && !gameManager->isInGameMenu);
+    gameManager->isInGameplay = (BOOL)(!gameManager->isInRetryMenu && !gameManager->isInGameMenu);
 
     g_Supervisor.viewport.X = gameManager->gameRegionPosition.x;
     g_Supervisor.viewport.Y = gameManager->gameRegionPosition.y;
@@ -267,7 +267,7 @@ static ZunResult GameManager_AddedCallback(GameManager *mgr)
             }
             catk->base.magic = CATK_MAGIC;
             catk->base.unkLen = sizeof(Catk);
-            catk->base.th6kLen = sizeof(Catk);
+            catk->base.length = sizeof(Catk);
             catk->base.version = TH6K_VERSION;
             catk->idx = i;
             catk->attempts = 0;
@@ -399,11 +399,11 @@ static ZunResult GameManager_AddedCallback(GameManager *mgr)
         g_Supervisor.PlayAudio(g_Stage.stdFile->songPaths[0]);
     }
     mgr->isInRetryMenu = false;
-    mgr->isInMenu = true;
+    mgr->isInGameplay = true;
     if (g_Supervisor.curState != SUPERVISOR_STATE_NEXT_STAGE)
     {
-        g_Supervisor.unk1b4 = 0.0f;
-        g_Supervisor.unk1b8 = 0.0f;
+        g_Supervisor.effectiveTotalFrameTime = 0.0f;
+        g_Supervisor.targetTotalFrameTime = 0.0f;
     }
     mgr->isTimeStopped = false;
     mgr->score = 0;
@@ -434,7 +434,7 @@ static ZunResult GameManager_DeletedCallback(GameManager *mgr)
     EffectManager_CutChain();
     Gui_CutChain();
     StopRecordingReplay();
-    mgr->isInMenu = false;
+    mgr->isInGameplay = false;
     g_AsciiManager.InitializeVms();
     return ZUN_SUCCESS;
 }

@@ -1,17 +1,19 @@
 #pragma once
 #include "decomp.hpp"
 
+#define MAX_NAME_LENGTH 8
+
 namespace th06
 {
-struct ReplayDataInput
+struct ReplayInputData
 {
     i32 frameNum;
     u16 inputKey;
     alignment_padding(0x2);
 };
-ZUN_ASSERT_TYPE(ReplayDataInput, 0x8, 4);
+ZUN_ASSERT_TYPE(ReplayInputData, 0x8, 4);
 
-struct StageReplayData
+struct ReplayStageData
 {
     i32 score;
     i16 randomSeed;
@@ -22,15 +24,15 @@ struct StageReplayData
     u8 rank;
     i8 fullPowerScoreIdx;
     alignment_padding(0x3);
-    ReplayDataInput replayInputs[];
+    ReplayInputData replayInputs[];
 };
-ZUN_ASSERT_TYPE(StageReplayData, 0x10, 4);
+ZUN_ASSERT_TYPE(ReplayStageData, 0x10, 4);
 
 struct ReplayData
 {
     char magic[4];
     u16 version;
-    u8 shottypeChara;
+    u8 shottypeId;
     u8 difficulty;
     i32 checksum;
     u8 rngValue1;
@@ -38,13 +40,13 @@ struct ReplayData
     i8 key;
     i8 rngValue3;
     char date[9];
-    char name[8];
-    alignment_padding(0x3);
+    char name[MAX_NAME_LENGTH + 1];
+    alignment_padding(0x2);
     i32 score;
     f32 slowdownRate2;
     f32 slowdownRate;
     f32 slowdownRate3;
-    StageReplayData *stageReplayData[7];
+    ReplayStageData *stageReplayData[7]; // TODO: STAGE_COUNT but including GameManager.hpp doesn't compile???
 };
 ZUN_ASSERT_TYPE(ReplayData, 0x50, 4);
 } // namespace th06

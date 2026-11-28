@@ -132,7 +132,7 @@ restart:
                 }
                 else if (testCoopLevelRes == D3DERR_DEVICENOTRESET)
                 {
-                    g_AnmManager->ReleaseSurfaces();
+                    g_AnmManager->ReleaseCurrentSurfaces();
                     HRESULT testResetRes = g_Supervisor.d3dDevice->Reset(&g_Supervisor.presentParameters);
                     if (testResetRes != D3D_OK)
                     {
@@ -184,19 +184,16 @@ namespace th06
 {
 #define FRAME_TIME (1000.0 / 60.0)
 
-// GameWindow_Present and GameWindow_WindowProc are defined before their callers. The /O2 trial compiles them
-// where they are defined, while the /Od release emits a static defined before its first caller right after
-// that caller (Render and CreateGameWindow), which is where 1.02h has them.
 static void GameWindow_Present()
 {
     if (FAILED(g_Supervisor.d3dDevice->Present(NULL, NULL, NULL, NULL)))
     {
-        g_AnmManager->ReleaseSurfaces();
+        g_AnmManager->ReleaseCurrentSurfaces();
         g_Supervisor.d3dDevice->Reset(&g_Supervisor.presentParameters);
         GameWindow_InitD3dDevice();
         g_Supervisor.forceRedrawFrames = 2;
     }
-    g_AnmManager->TakeScreenshotIfRequested();
+    g_AnmManager->BackBufferEffects();
     if (g_Supervisor.forceRedrawFrames != 0)
     {
         g_Supervisor.forceRedrawFrames--;
@@ -444,7 +441,7 @@ static void GameWindow_CreateGameWindow(HINSTANCE hInstance)
     i32 width;
     i32 height;
 
-    memset(&base_class, 0, sizeof(base_class));
+    ZERO_MEMORY(&base_class);
 
     base_class.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
     base_class.hCursor = LoadCursor(NULL, IDC_ARROW);
@@ -485,7 +482,7 @@ static i32 GameWindow_InitD3dRendering()
     float camera_distance;
 
     using_d3d_hal = true;
-    memset(&present_params, 0, sizeof(D3DPRESENT_PARAMETERS));
+    ZERO_MEMORY(&present_params);
     g_Supervisor.d3dIface->GetAdapterDisplayMode(D3DADAPTER_DEFAULT, &display_mode);
     if (!g_Supervisor.cfg.windowed)
     {
@@ -629,7 +626,7 @@ static i32 GameWindow_InitD3dRendering()
     half_width = GAME_WINDOW_WIDTH / 2.0f;
     half_height = GAME_WINDOW_HEIGHT / 2.0f;
     aspect_ratio = (float)GAME_WINDOW_WIDTH / (float)GAME_WINDOW_HEIGHT;
-    field_of_view_y = ZUN_PI / 6.0f; // PI / 6.0f
+    field_of_view_y = ZUN_PI / 6.0f;
     camera_distance = half_height / tanf(field_of_view_y / 2.0f);
     D3DXMatrixLookAtLH(&g_Supervisor.viewMatrix, &D3DXVECTOR3(half_width, -half_height, -camera_distance),
                        &D3DXVECTOR3(half_width, -half_height, 0.0f), &D3DXVECTOR3(0.0f, 1.0f, 0.0f));
@@ -668,7 +665,7 @@ static i32 GameWindow_InitD3dRendering()
         }
     }
     GameWindow_InitD3dDevice();
-    ScreenEffect_SetViewport(0);
+    ScreenEffect_SetViewport(COLOR_NONE);
     g_GameWindow.isAppClosing = false;
     g_Supervisor.lastFrameTime = 0;
     g_Supervisor.framerateMultiplier = 0.0f;

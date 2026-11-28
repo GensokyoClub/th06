@@ -101,11 +101,11 @@ ZunResult SoundPlayer::InitializeDSound(HWND gameWindow)
 
 #if BUILT_SINCE(100)
     this->backgroundMusicThreadHandle = NULL;
-    memset(&bufDesc, 0, sizeof(DSBUFFERDESC));
+    ZERO_MEMORY(&bufDesc);
     bufDesc.dwSize = sizeof(DSBUFFERDESC);
     bufDesc.dwFlags = DSBCAPS_GLOBALFOCUS | DSBCAPS_LOCSOFTWARE;
     bufDesc.dwBufferBytes = BACKGROUND_MUSIC_BUFFER_SIZE;
-    memset(&wavFormat, 0, sizeof(WAVEFORMATEX));
+    ZERO_MEMORY(&wavFormat);
     wavFormat.cbSize = 0;
     wavFormat.wFormatTag = WAVE_FORMAT_PCM;
     wavFormat.nChannels = BACKGROUND_MUSIC_WAV_NUM_CHANNELS;
@@ -275,7 +275,7 @@ ZunResult SoundPlayer::LoadSound(i32 idx, const char *path)
         ZUN_FREE(soundFileData);
         return ZUN_ERROR;
     }
-    memset(&dsBuffer, 0, sizeof(dsBuffer));
+    ZERO_MEMORY(&dsBuffer);
     dsBuffer.dwSize = sizeof(dsBuffer);
 #if BUILT_SINCE(100)
     dsBuffer.dwFlags = DSBCAPS_GLOBALFOCUS | DSBCAPS_CTRLVOLUME | DSBCAPS_LOCSOFTWARE;

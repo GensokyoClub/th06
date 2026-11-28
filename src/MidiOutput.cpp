@@ -526,7 +526,7 @@ void MidiOutput::ProcessMsg(MidiTrack *track)
             }
             MIDIHDR *midiHdr = this->midiHeaders[this->midiHeadersCursor] = ZUN_ALLOC_TYPE(MIDIHDR);
             length = GetDeltaTime(&track->readCursor);
-            memset(midiHdr, 0, sizeof(MIDIHDR));
+            ZERO_MEMORY(midiHdr);
             midiHdr->lpData = (LPSTR)ZUN_ALLOC(length + 1);
             midiHdr->lpData[0] = (u8)0xf0;
             midiHdr->dwFlags = 0;

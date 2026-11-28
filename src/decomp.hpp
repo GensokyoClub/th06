@@ -123,6 +123,8 @@ typedef u32 uptr;
 typedef float f32;
 typedef double f64;
 
+#define ZERO_MEMORY(ptr) memset((ptr), 0, sizeof(*(ptr)))
+
 #define ARRAY_SIZE(x) (sizeof(x) / sizeof(x[0]))
 #define ARRAY_SIZE_SIGNED(x) ((i32)sizeof(x) / (i32)sizeof(x[0]))
 

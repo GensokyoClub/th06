@@ -101,9 +101,9 @@ static ZunResult AsciiManager_AddedCallback(AsciiManager *s)
 
 static ZunResult AsciiManager_DeletedCallback(AsciiManager *s)
 {
-    g_AnmManager->ReleaseAnm(ANM_FILE_ASCII);
-    g_AnmManager->ReleaseAnm(ANM_FILE_ASCIIS);
-    g_AnmManager->ReleaseAnm(ANM_FILE_CAPTURE);
+    g_AnmManager->UnloadAnm(ANM_FILE_ASCII);
+    g_AnmManager->UnloadAnm(ANM_FILE_ASCIIS);
+    g_AnmManager->UnloadAnm(ANM_FILE_CAPTURE);
     return ZUN_SUCCESS;
 }
 
@@ -394,7 +394,7 @@ i32 StageMenu::OnUpdateGameMenu()
                 this->vms[i].pendingInterrupt = 2;
             }
         }
-        this->numFrames = 0;
+        this->stateTimer = 0;
         this->background.pendingInterrupt = 1;
     }
     if (WAS_PRESSED(TH_BUTTON_Q))
@@ -407,7 +407,7 @@ i32 StageMenu::OnUpdateGameMenu()
                 this->vms[i].pendingInterrupt = 2;
             }
         }
-        this->numFrames = 0;
+        this->stateTimer = 0;
     }
     switch (this->curState)
     {
@@ -421,10 +421,11 @@ i32 StageMenu::OnUpdateGameMenu()
             this->vms[i].pendingInterrupt = 1;
         }
         this->curState++;
-        this->numFrames = 0;
+        this->stateTimer = 0;
         if (g_Supervisor.lockableBackbuffer)
         {
-            g_AnmManager->RequestScreenshot();
+            g_AnmManager->RequestScreenshot(ANM_FILE_CAPTURE, GAME_REGION_POS_X, GAME_REGION_POS_Y, GAME_REGION_WIDTH,
+                                            GAME_REGION_HEIGHT);
             g_AnmManager->SetScript(&this->background, ANM_SCRIPT_CAPTURE_PAUSE_BG);
             this->background.pos.x = GAME_REGION_POS_X;
             this->background.pos.y = GAME_REGION_POS_Y;
@@ -438,7 +439,7 @@ i32 StageMenu::OnUpdateGameMenu()
         this->vms[GAME_MENU_SPRITE_CURSOR_QUIT].scaleX = this->vms[GAME_MENU_SPRITE_CURSOR_QUIT].scaleY = 1.5f;
         this->vms[GAME_MENU_SPRITE_CURSOR_UNPAUSE].offset = D3DXVECTOR3(-4.0f, -4.0f, 0.0f);
         this->vms[GAME_MENU_SPRITE_CURSOR_QUIT].offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-        if (this->numFrames >= 4)
+        if (this->stateTimer >= 4)
         {
             if (WAS_PRESSED(TH_BUTTON_UP) || WAS_PRESSED(TH_BUTTON_DOWN))
             {
@@ -451,7 +452,7 @@ i32 StageMenu::OnUpdateGameMenu()
                     this->vms[i].pendingInterrupt = 2;
                 }
                 this->curState = GAME_MENU_PAUSE_SELECTED_UNPAUSE;
-                this->numFrames = 0;
+                this->stateTimer = 0;
                 this->background.pendingInterrupt = 1;
             }
         }
@@ -463,7 +464,7 @@ i32 StageMenu::OnUpdateGameMenu()
         this->vms[GAME_MENU_SPRITE_CURSOR_QUIT].scaleX = this->vms[GAME_MENU_SPRITE_CURSOR_QUIT].scaleY = 1.7f;
         this->vms[GAME_MENU_SPRITE_CURSOR_UNPAUSE].offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
         this->vms[GAME_MENU_SPRITE_CURSOR_QUIT].offset = D3DXVECTOR3(-4.0f, -4.0f, 0.0f);
-        if (this->numFrames >= 4)
+        if (this->stateTimer >= 4)
         {
             if (WAS_PRESSED(TH_BUTTON_UP) || WAS_PRESSED(TH_BUTTON_DOWN))
             {
@@ -480,13 +481,13 @@ i32 StageMenu::OnUpdateGameMenu()
                     this->vms[i].pendingInterrupt = 1;
                 }
                 this->curState = GAME_MENU_QUIT_CURSOR_NO;
-                this->numFrames = 0;
+                this->stateTimer = 0;
             }
         }
         break;
     case GAME_MENU_PAUSE_SELECTED_UNPAUSE:
         /* Close menu, wait 20 frames for the animation? */
-        if (this->numFrames >= 20)
+        if (this->stateTimer >= 20)
         {
             this->curState = GAME_MENU_PAUSE_OPENING;
             g_GameManager.isInGameMenu = 0;
@@ -503,7 +504,7 @@ i32 StageMenu::OnUpdateGameMenu()
         this->vms[GAME_MENU_SPRITE_CURSOR_NO].scaleX = this->vms[GAME_MENU_SPRITE_CURSOR_NO].scaleY = 1.5f;
         this->vms[GAME_MENU_SPRITE_CURSOR_YES].offset = D3DXVECTOR3(-4.0f, -4.0f, 0.0f);
         this->vms[GAME_MENU_SPRITE_CURSOR_NO].offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-        if (this->numFrames >= 4)
+        if (this->stateTimer >= 4)
         {
             if (WAS_PRESSED(TH_BUTTON_UP) || WAS_PRESSED(TH_BUTTON_DOWN))
             {
@@ -516,7 +517,7 @@ i32 StageMenu::OnUpdateGameMenu()
                     this->vms[i].pendingInterrupt = 2;
                 }
                 this->curState = GAME_MENU_QUIT_SELECTED_YES;
-                this->numFrames = 0;
+                this->stateTimer = 0;
             }
         }
         break;
@@ -527,7 +528,7 @@ i32 StageMenu::OnUpdateGameMenu()
         this->vms[GAME_MENU_SPRITE_CURSOR_NO].scaleX = this->vms[GAME_MENU_SPRITE_CURSOR_NO].scaleY = 1.7f;
         this->vms[GAME_MENU_SPRITE_CURSOR_YES].offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
         this->vms[GAME_MENU_SPRITE_CURSOR_NO].offset = D3DXVECTOR3(-4.0f, -4.0f, 0.0f);
-        if (this->numFrames >= 4)
+        if (this->stateTimer >= 4)
         {
             if (WAS_PRESSED(TH_BUTTON_UP) || WAS_PRESSED(TH_BUTTON_DOWN))
             {
@@ -544,12 +545,12 @@ i32 StageMenu::OnUpdateGameMenu()
                     this->vms[i].pendingInterrupt = 2;
                 }
                 this->curState = GAME_MENU_PAUSE_CURSOR_QUIT;
-                this->numFrames = 0;
+                this->stateTimer = 0;
             }
         }
         break;
     case GAME_MENU_QUIT_SELECTED_YES:
-        if (this->numFrames >= 20)
+        if (this->stateTimer >= 20)
         {
             this->curState = GAME_MENU_PAUSE_OPENING;
             g_GameManager.isInGameMenu = 0;
@@ -568,7 +569,7 @@ i32 StageMenu::OnUpdateGameMenu()
     {
         g_AnmManager->RunAnm(&this->background);
     }
-    this->numFrames++;
+    this->stateTimer++;
     return 0;
 }
 
@@ -652,7 +653,7 @@ i32 StageMenu::OnUpdateRetryMenu()
     switch (this->curState)
     {
     case RETRY_MENU_OPENING:
-        if (this->numFrames == 0)
+        if (this->stateTimer == 0)
         {
             for (i = RETRY_MENU_SPRITES_START; i < RETRY_MENU_SPRITES_END; i++)
             {
@@ -668,17 +669,20 @@ i32 StageMenu::OnUpdateRetryMenu()
             }
             if (g_Supervisor.lockableBackbuffer)
             {
-                g_AnmManager->RequestScreenshot();
+                g_AnmManager->RequestScreenshot(ANM_FILE_CAPTURE, GAME_REGION_POS_X, GAME_REGION_POS_Y,
+                                                GAME_REGION_WIDTH, GAME_REGION_HEIGHT);
                 g_AnmManager->SetScript(&this->background, ANM_SCRIPT_CAPTURE_PAUSE_BG);
                 this->background.pos.x = GAME_REGION_POS_X;
                 this->background.pos.y = GAME_REGION_POS_Y;
                 this->background.pos.z = 0.0f;
             }
         }
-        if (this->numFrames > 8)
+        if (this->stateTimer > 8)
+        {
             break;
+        }
         this->curState += RETRY_MENU_CURSOR_NO;
-        this->numFrames = 0;
+        this->stateTimer = 0;
         // fallthrough
     case RETRY_MENU_CURSOR_YES:
         this->vms[RETRY_MENU_SPRITE_YES].color = COLOR_LIGHT_RED;
@@ -687,7 +691,7 @@ i32 StageMenu::OnUpdateRetryMenu()
         this->vms[RETRY_MENU_SPRITE_NO].scaleX = this->vms[RETRY_MENU_SPRITE_NO].scaleY = 1.5f;
         this->vms[RETRY_MENU_SPRITE_YES].offset = D3DXVECTOR3(-4.0f, -4.0f, 0.0f);
         this->vms[RETRY_MENU_SPRITE_NO].offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-        if (this->numFrames >= 4)
+        if (this->stateTimer >= 4)
         {
             if (WAS_PRESSED(TH_BUTTON_UP) || WAS_PRESSED(TH_BUTTON_DOWN))
             {
@@ -701,7 +705,7 @@ i32 StageMenu::OnUpdateRetryMenu()
                 }
                 this->curState = RETRY_MENU_SELECTED_YES;
                 this->background.pendingInterrupt = 1;
-                this->numFrames = 0;
+                this->stateTimer = 0;
             }
         }
         break;
@@ -712,7 +716,7 @@ i32 StageMenu::OnUpdateRetryMenu()
         this->vms[RETRY_MENU_SPRITE_NO].scaleX = this->vms[RETRY_MENU_SPRITE_NO].scaleY = 1.7f;
         this->vms[RETRY_MENU_SPRITE_NO].offset = D3DXVECTOR3(-4.0f, -4.0f, 0.0f);
         this->vms[RETRY_MENU_SPRITE_YES].offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-        if (this->numFrames >= 30)
+        if (this->stateTimer >= 30)
         {
             if (WAS_PRESSED(TH_BUTTON_UP) || WAS_PRESSED(TH_BUTTON_DOWN))
             {
@@ -725,15 +729,15 @@ i32 StageMenu::OnUpdateRetryMenu()
                     this->vms[i].pendingInterrupt = 2;
                 }
                 this->curState = RETRY_MENU_SELECTED_NO;
-                this->numFrames = 0;
+                this->stateTimer = 0;
             }
         }
         break;
     case RETRY_MENU_SELECTED_NO:
-        if (this->numFrames >= 20)
+        if (this->stateTimer >= 20)
         {
-            this->curState = 0;
-            this->numFrames = 0;
+            this->curState = RETRY_MENU_OPENING;
+            this->stateTimer = 0;
             g_GameManager.isInRetryMenu = false;
             g_Supervisor.curState = SUPERVISOR_STATE_RESULTSCREEN_FROMGAME;
             for (i = RETRY_MENU_SPRITES_START; i < RETRY_MENU_SPRITES_END; i++)
@@ -745,10 +749,10 @@ i32 StageMenu::OnUpdateRetryMenu()
         }
         break;
     case RETRY_MENU_SELECTED_YES:
-        if (this->numFrames >= 30)
+        if (this->stateTimer >= 30)
         {
-            this->curState = 0;
-            this->numFrames = 0;
+            this->curState = RETRY_MENU_OPENING;
+            this->stateTimer = 0;
             g_GameManager.isInRetryMenu = false;
             for (i = RETRY_MENU_SPRITES_START; i < RETRY_MENU_SPRITES_END; i++)
             {
@@ -786,7 +790,7 @@ i32 StageMenu::OnUpdateRetryMenu()
     {
         g_AnmManager->RunAnm(&this->background);
     }
-    this->numFrames++;
+    this->stateTimer++;
     return 0;
 }
 
@@ -799,7 +803,7 @@ void StageMenu::OnDrawRetryMenu()
         g_Supervisor.viewport.Width = g_GameManager.gameRegionSize.x;
         g_Supervisor.viewport.Height = g_GameManager.gameRegionSize.y;
         g_Supervisor.d3dDevice->SetViewport(&g_Supervisor.viewport);
-        if (g_Supervisor.lockableBackbuffer && (this->curState != RETRY_MENU_OPENING || this->numFrames > 2))
+        if (g_Supervisor.lockableBackbuffer && (this->curState != RETRY_MENU_OPENING || this->stateTimer > 2))
         {
             g_AnmManager->Draw2D(&this->background);
         }
@@ -848,10 +852,10 @@ void AsciiManager::DrawPopupsWithHwVertexProcessing()
         this->popupVm.pos.y = currentPopup->position.y;
         this->popupVm.color = currentPopup->color;
 
-        currentDigit = (u8 *)currentPopup->digits + currentPopup->characterCount - 1;
+        currentDigit = &currentPopup->digits[currentPopup->characterCount - 1];
         for (j = currentPopup->characterCount; j > 0; j--)
         {
-            this->popupVm.sprite = g_AnmManager->GetSprite(*currentDigit);
+            this->popupVm.sprite = g_AnmManager->GetSprite(*currentDigit + ANM_SPRITE_SCORE_TEXT);
 #if BUILT_SINCE(100)
             if (*currentDigit >= POWER_UP_DIGIT_HACK)
             {
@@ -901,7 +905,7 @@ void AsciiManager::DrawPopupsWithoutHwVertexProcessing()
         this->popupVm.pos.y = currentPopup->position.y;
         this->popupVm.color = currentPopup->color;
 
-        currentDigit = (u8 *)currentPopup->digits + currentPopup->characterCount - 1;
+        currentDigit = &currentPopup->digits[currentPopup->characterCount - 1];
         for (j = currentPopup->characterCount; j > 0; j--)
         {
             this->popupVm.sprite = g_AnmManager->GetSprite(*currentDigit + ANM_SPRITE_SCORE_TEXT);

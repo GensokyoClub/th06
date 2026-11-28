@@ -10,7 +10,7 @@ ChainElem g_EffectManagerDrawChain;
 
 void EffectManager::Reset()
 {
-    memset(this, 0, sizeof(*this));
+    ZERO_MEMORY(this);
 }
 
 EffectCallbackResult Effect_RandomSpray(Effect *effect)
@@ -75,6 +75,8 @@ EffectCallbackResult Effect_SpellOrbit(Effect *effect)
     effect->quaternion.w = cosine;
     D3DXMatrixRotationQuaternion(&rotationMatrix, &effect->quaternion);
 
+    // This is equivalent to D3DXVec3Cross(&orbit, &orbitAxis, &D3DXVECTOR3(0.0f, 0.0f, 1.0f));
+    // but doesn't seem to be an inlined call...?
     orbit.x = orbitAxis.y * 1.0f - orbitAxis.z * 0.0f;
     orbit.y = orbitAxis.z * 0.0f - orbitAxis.x * 1.0f;
     orbit.z = orbitAxis.x * 0.0f - orbitAxis.y * 0.0f;
@@ -324,7 +326,7 @@ ZunResult EffectManager_AddedCallback(EffectManager *mgr)
 
 ZunResult EffectManager_DeletedCallback(EffectManager *p)
 {
-    g_AnmManager->ReleaseAnm(ANM_FILE_EFFECTS);
+    g_AnmManager->UnloadAnm(ANM_FILE_EFFECTS);
 
     return ZUN_SUCCESS;
 }

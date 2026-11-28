@@ -73,13 +73,16 @@ BOOL MusicRoom::ProcessInput()
         // Update description to match newly selected song
         for (i32 i = 0; i < ARRAY_SIZE_SIGNED(this->descriptionSprites); i++)
         {
-            char lineCharBuffer[64];
-            memset(lineCharBuffer, 0, sizeof(lineCharBuffer));
+            char lineCharBuffer[DESCRIPTION_LINE_LENGTH * 2];
+            ZERO_MEMORY(&lineCharBuffer);
 
-            if (MULTIPLE_OF(i, 2) || strlen(this->trackDescriptors[this->selectedSongIndex].description[i / 2]) > 32)
+            if (MULTIPLE_OF(i, 2) ||
+                strlen(this->trackDescriptors[this->selectedSongIndex].description[i / 2]) > DESCRIPTION_LINE_LENGTH)
             {
                 memcpy(lineCharBuffer,
-                       &this->trackDescriptors[this->selectedSongIndex].description[i / 2][(i % 2) * 32], 32);
+                       &this->trackDescriptors[this->selectedSongIndex]
+                            .description[i / 2][(i % 2) * DESCRIPTION_LINE_LENGTH],
+                       DESCRIPTION_LINE_LENGTH);
             }
 
             if (lineCharBuffer[0] != '\0')
@@ -301,8 +304,7 @@ static ZunResult MusicRoom_AddedCallback(MusicRoom *musicRoom)
                     break;
                 }
 
-                memset(musicRoom->trackDescriptors[i].description[lineIndex], 0,
-                       sizeof(musicRoom->trackDescriptors[i].description[lineIndex]));
+                ZERO_MEMORY(&musicRoom->trackDescriptors[i].description[lineIndex]);
                 charIndex = 0;
                 while (*currChar != '\n' && *currChar != '\r')
                 {
@@ -350,13 +352,15 @@ finishMusiccmtRead:
     {
         g_AnmManager->SetNewSprite(&musicRoom->descriptionSprites[i], ANM_SCRIPT_TEXT_MUSIC_ROOM_DESC + i);
 
-        char lineCharBuffer[64];
-        memset(lineCharBuffer, 0, sizeof(lineCharBuffer));
+        char lineCharBuffer[DESCRIPTION_LINE_LENGTH * 2];
+        ZERO_MEMORY(&lineCharBuffer);
 
-        if (MULTIPLE_OF(i, 2) ||
-            strlen(musicRoom->trackDescriptors[musicRoom->selectedSongIndex].description[i / 2]) > 32)
+        if (MULTIPLE_OF(i, 2) || strlen(musicRoom->trackDescriptors[musicRoom->selectedSongIndex].description[i / 2]) >
+                                     DESCRIPTION_LINE_LENGTH)
         {
-            memcpy(lineCharBuffer, &musicRoom->trackDescriptors[0].description[i / 2][(i % 2) * 32], 32);
+            memcpy(lineCharBuffer,
+                   &musicRoom->trackDescriptors[0].description[i / 2][(i % 2) * DESCRIPTION_LINE_LENGTH],
+                   DESCRIPTION_LINE_LENGTH);
         }
 
         if (lineCharBuffer[0] != '\0')
@@ -386,10 +390,10 @@ static ZunResult MusicRoom_DeletedCallback(MusicRoom *musicRoom)
     // BUG: Should be ZUN_DELETE_ARRAY
     ZUN_DELETE(musicRoom->trackDescriptors);
 
-    g_AnmManager->ReleaseSurface(0);
-    g_AnmManager->ReleaseAnm(ANM_FILE_MUSIC00);
-    g_AnmManager->ReleaseAnm(ANM_FILE_MUSIC01);
-    g_AnmManager->ReleaseAnm(ANM_FILE_MUSIC02);
+    g_AnmManager->UnloadSurface(0);
+    g_AnmManager->UnloadAnm(ANM_FILE_MUSIC00);
+    g_AnmManager->UnloadAnm(ANM_FILE_MUSIC01);
+    g_AnmManager->UnloadAnm(ANM_FILE_MUSIC02);
     g_FuncChain.Cut(musicRoom->drawChain);
     musicRoom->drawChain = NULL;
 
@@ -400,7 +404,7 @@ ZunResult MusicRoom_RegisterChain()
 {
     static MusicRoom g_MusicRoom;
     MusicRoom *musicRoom = &g_MusicRoom;
-    memset(musicRoom, 0, sizeof(MusicRoom));
+    ZERO_MEMORY(musicRoom);
 
     musicRoom->calcChain = g_FuncChain.CreateElem((ChainCallback)MusicRoom_OnUpdate);
     musicRoom->calcChain->arg = musicRoom;

@@ -235,7 +235,7 @@ ScreenEffect *ScreenEffect_RegisterChain(i32 type, u32 duration, u32 effectParam
         return NULL;
     }
 
-    memset(effect, 0, sizeof(*effect));
+    ZERO_MEMORY(effect);
 
     switch (type)
     {

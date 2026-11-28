@@ -28,7 +28,7 @@ namespace th06
 
 #define RESULT_KEYBOARD_COLUMNS 16
 #define RESULT_KEYBOARD_ROWS 6
-#define RESULT_KEYBOARD_CHARACTERS RESULT_KEYBOARD_COLUMNS *RESULT_KEYBOARD_ROWS
+#define RESULT_KEYBOARD_CHARACTERS (RESULT_KEYBOARD_COLUMNS * RESULT_KEYBOARD_ROWS)
 #define RESULT_KEYBOARD_SPACE 94
 #define RESULT_KEYBOARD_END 95
 
@@ -39,7 +39,7 @@ namespace th06
 struct Th6k
 {
     u32 magic;
-    u16 th6kLen;
+    u16 length;
     u16 unkLen;
     u8 version;
     u8 flag_9;
@@ -68,7 +68,7 @@ struct Clrd
     Th6k base;
     u8 stagesClearedWithoutContinues[CLRD_NUM_DIFFICULTIES];
     u8 stagesCleared[CLRD_NUM_DIFFICULTIES];
-    u8 characterShotType;
+    u8 shottypeId;
     alignment_padding(0x1);
 };
 ZUN_ASSERT_TYPE(Clrd, 0x18, 4);
@@ -77,20 +77,18 @@ struct Pscr
 {
     Th6k base;
     i32 score;
-    u8 character;
+    u8 shottypeId;
     u8 difficulty;
     u8 stage;
     alignment_padding(0x1);
 };
 ZUN_ASSERT_TYPE(Pscr, 0x14, 4);
 
-#define MAX_NAME_LENGTH 8
-
 struct Hscr
 {
     Th6k base;
     u32 score;
-    u8 character;
+    u8 shottypeId;
     u8 difficulty;
     u8 stage;
     char name[MAX_NAME_LENGTH + 1];
@@ -118,7 +116,7 @@ struct ScoreDat;
 ScoreDat *OpenScore(const char *path);
 void ReleaseScoreDat(ScoreDat *scoreDat);
 
-u32 GetHighScore(ScoreDat *scoreDat, ScoreListNode *node, u32 character, u32 difficulty);
+u32 GetHighScore(ScoreDat *scoreDat, ScoreListNode *node, u32 shottypeId, u32 difficulty);
 
 ZunResult ParseCatk(ScoreDat *scoreDat, Catk *catk);
 ZunResult ParseClrd(ScoreDat *scoreDat, Clrd *out);

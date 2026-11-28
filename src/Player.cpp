@@ -1329,7 +1329,7 @@ static ZunResult Player_DeletedCallback(Player *player)
 {
     if (g_Supervisor.IsNotLoadingNextStage())
     {
-        g_AnmManager->ReleaseAnm(ANM_FILE_PLAYER);
+        g_AnmManager->UnloadAnm(ANM_FILE_PLAYER);
     }
     return ZUN_SUCCESS;
 }
@@ -1337,7 +1337,7 @@ static ZunResult Player_DeletedCallback(Player *player)
 ZunResult Player_RegisterChain(u8 unk)
 {
     Player *player = &g_Player;
-    memset(player, 0, sizeof(Player));
+    ZERO_MEMORY(player);
 
     player->stateTimer = 0;
     player->unk_9e1 = unk;

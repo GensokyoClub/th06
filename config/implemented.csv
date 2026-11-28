@@ -384,12 +384,12 @@ th06::MusicRoom::ProcessInput
 th06::MusicRoom::OnDraw
 th06::ReplayManager::ValidateReplayData
 th06::ReplayManager::RegisterChain
-th06::ReplayManager::OnUpdate
-th06::ReplayManager::OnUpdateDemoLowPrio
-th06::ReplayManager::OnUpdateDemoHighPrio
+th06::ReplayManager::ReplayManager_OnUpdateRecord
+th06::ReplayManager::ReplayManager_OnUpdatePlaybackSkipDialog
+th06::ReplayManager::ReplayManager_OnUpdatePlayback
 th06::ReplayManager::OnDraw
-th06::ReplayManager::AddedCallback
-th06::ReplayManager::AddedCallbackDemo
+th06::ReplayManager::ReplayManager_AddedCallbackRecord
+th06::ReplayManager::ReplayManager_AddedCallbackPlayback
 th06::ReplayManager::DeletedCallback
 th06::ReplayManager::StopRecording
 th06::ReplayManager::SaveReplay

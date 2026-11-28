@@ -251,7 +251,7 @@ struct AnmManager
 
     void SetRenderStateForVm(AnmVm *vm);
 
-    void RequestScreenshot(i32 textureId, i32 x, i32 y, i32 width, i32 height)
+    void RequestBackBufferCopy(i32 textureId, i32 x, i32 y, i32 width, i32 height)
     {
         this->backBufferCopyTextureId = textureId;
         this->backBufferCopyX = x;

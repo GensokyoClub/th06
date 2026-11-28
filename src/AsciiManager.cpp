@@ -424,8 +424,8 @@ i32 StageMenu::OnUpdateGameMenu()
         this->stateTimer = 0;
         if (g_Supervisor.lockableBackbuffer)
         {
-            g_AnmManager->RequestScreenshot(ANM_FILE_CAPTURE, GAME_REGION_POS_X, GAME_REGION_POS_Y, GAME_REGION_WIDTH,
-                                            GAME_REGION_HEIGHT);
+            g_AnmManager->RequestBackBufferCopy(ANM_FILE_CAPTURE, GAME_REGION_POS_X, GAME_REGION_POS_Y,
+                                                GAME_REGION_WIDTH, GAME_REGION_HEIGHT);
             g_AnmManager->SetScript(&this->background, ANM_SCRIPT_CAPTURE_PAUSE_BG);
             this->background.pos.x = GAME_REGION_POS_X;
             this->background.pos.y = GAME_REGION_POS_Y;
@@ -669,8 +669,8 @@ i32 StageMenu::OnUpdateRetryMenu()
             }
             if (g_Supervisor.lockableBackbuffer)
             {
-                g_AnmManager->RequestScreenshot(ANM_FILE_CAPTURE, GAME_REGION_POS_X, GAME_REGION_POS_Y,
-                                                GAME_REGION_WIDTH, GAME_REGION_HEIGHT);
+                g_AnmManager->RequestBackBufferCopy(ANM_FILE_CAPTURE, GAME_REGION_POS_X, GAME_REGION_POS_Y,
+                                                    GAME_REGION_WIDTH, GAME_REGION_HEIGHT);
                 g_AnmManager->SetScript(&this->background, ANM_SCRIPT_CAPTURE_PAUSE_BG);
                 this->background.pos.x = GAME_REGION_POS_X;
                 this->background.pos.y = GAME_REGION_POS_Y;

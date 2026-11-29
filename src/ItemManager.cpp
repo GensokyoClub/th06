@@ -1,3 +1,4 @@
+#include "AnmIdx.hpp"
 #include "stdafx.h"
 
 #include "ItemManager.hpp"
@@ -385,7 +386,7 @@ void ItemManager::OnDraw()
             curItem->vm.pos.y = (ITEM_SIZE / 2.0f) + g_GameManager.gameRegionPosition.y;
             if (curItem->isIndicatorHidden)
             {
-                g_AnmManager->SetSprite(&curItem->vm, curItem->itemType + ANM_SPRITE_ITEM_INDICATORS_START);
+                g_AnmManager->SetSprite(&curItem->vm, ANM_SPRITE_ITEM_INDICATORS_START + curItem->itemType);
                 curItem->isIndicatorHidden = false;
             }
             itemAlpha = 255 - (i32)RAMP_UP(255.0f, (ITEM_SIZE / 2.0f) - curItem->position[1], 128.0f);
@@ -399,7 +400,7 @@ void ItemManager::OnDraw()
         {
             if (!curItem->isIndicatorHidden)
             {
-                g_AnmManager->SetSprite(&curItem->vm, curItem->itemType + ANM_SPRITE_ITEMS_START);
+                g_AnmManager->SetSprite(&curItem->vm, ANM_SPRITE_ITEM_START + curItem->itemType);
                 curItem->isIndicatorHidden = true;
                 curItem->vm.color = COLOR_WHITE;
             }

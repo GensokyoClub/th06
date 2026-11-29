@@ -73,6 +73,16 @@ struct AnmRawScript
 };
 ZUN_ASSERT_TYPE(AnmRawScript, 8, 4);
 
+enum TextureFormat
+{
+    TEX_FMT_UNKNOWN,
+    TEX_FMT_A8R8G8B8,
+    TEX_FMT_A1R5G5B5,
+    TEX_FMT_R5G6B5,
+    TEX_FMT_R8G8B8,
+    TEX_FMT_A4R4G4B4
+};
+
 struct AnmRawEntry
 {
     i32 numSprites;
@@ -117,27 +127,28 @@ struct AnmManager
     ZunResult CreateEmptyTexture(i32 textureId, u32 width, u32 height, i32 textureFormat);
     ZunResult LoadTexture(i32 textureId, const char *textureName, i32 textureFormat, D3DCOLOR colorKey);
     ZunResult LoadTextureAlphaChannel(i32 textureId, const char *textureName, i32 textureFormat, D3DCOLOR colorKey);
-    void ReleaseTexture(i32 textureId);
+    void UnloadTexture(i32 textureId);
 
-    void ReleaseSurfaces()
+    // Clear out surfaces used on the current frame.
+    void ReleaseCurrentSurfaces()
     {
         for (i32 i = 0; i < MAX_SURFACES; i++)
         {
-            SAFE_RELEASE(this->surfaces[i]);
+            SAFE_RELEASE(this->currentSurfaces[i]);
         }
     }
 
-    void TakeScreenshotIfRequested()
+    void BackBufferEffects()
     {
-        if (this->screenshotTextureId >= 0)
+        if (IS_VALID_TEXTURE_ID(this->backBufferCopyTextureId))
         {
-            this->TakeScreenshot(this->screenshotTextureId, this->screenshotLeft, this->screenshotTop,
-                                 this->screenshotWidth, this->screenshotHeight);
-            this->screenshotTextureId = -1;
+            this->CopyBackBufferToTexture(this->backBufferCopyTextureId, this->backBufferCopyX, this->backBufferCopyY,
+                                          this->backBufferCopyWidth, this->backBufferCopyHeight);
+            this->backBufferCopyTextureId = NO_TEXTURE;
         }
     }
 
-    void TakeScreenshot(i32 textureId, i32 left, i32 top, i32 width, i32 height);
+    void CopyBackBufferToTexture(i32 textureId, i32 srcX, i32 srcY, i32 width, i32 height);
 
     void SetNewSprite(AnmVm *vm, i32 spriteId)
     {
@@ -165,7 +176,7 @@ struct AnmManager
         {
             return false;
         }
-        if (vm->sprite->textureId < 0)
+        if (!IS_VALID_TEXTURE_ID(vm->sprite->textureId))
         {
             return false;
         }
@@ -217,14 +228,16 @@ struct AnmManager
     void SetAndExecuteScript(AnmVm *vm, AnmRawInstr *script);
 
     ZunResult LoadSurface(i32 surfaceIdx, const char *path);
-    void ReleaseSurface(i32 surfaceIdx);
-    void CopySurfaceToBackBuffer(i32 surfaceIdx, i32 left, i32 top, i32 x, i32 y);
-    void DrawEndingRect(i32 surfaceIdx, i32 rectX, i32 rectY, i32 rectLeft, i32 rectTop, i32 width, i32 height);
+    void UnloadSurface(i32 surfaceIdx);
+
+    // WARNING: The parameter order here *sucks* why would you do this ZUN
+    void CopySurfaceToBackBuffer(i32 surfaceIdx, i32 srcX, i32 srcY, i32 dstX, i32 dstY);
+    void CopySurfaceToBackBuffer(i32 surfaceIdx, i32 dstX, i32 dstY, i32 srcX, i32 srcY, i32 width, i32 height);
 
     void TranslateRotation(D3DXVECTOR3 *coord, f32 x, f32 y, f32 sine, f32 cosine, f32 xOffset, f32 yOffset);
 
-    void ReleaseAnm(i32 anmIdx);
-    ZunResult LoadAnm(i32 anmIdx, const char *path, i32 idOffset);
+    void UnloadAnm(i32 anmSlot);
+    ZunResult LoadAnm(i32 anmSlot, const char *path, i32 idOffset);
 
     void SetNewScript(AnmVm *vm, i32 scriptId)
     {
@@ -238,14 +251,13 @@ struct AnmManager
 
     void SetRenderStateForVm(AnmVm *vm);
 
-    void RequestScreenshot(i32 textureId = 3, i32 left = GAME_REGION_POS_X, i32 top = GAME_REGION_POS_Y,
-                           i32 width = GAME_REGION_WIDTH, i32 height = GAME_REGION_HEIGHT)
+    void RequestBackBufferCopy(i32 textureId, i32 x, i32 y, i32 width, i32 height)
     {
-        this->screenshotTextureId = textureId;
-        this->screenshotLeft = left;
-        this->screenshotTop = top;
-        this->screenshotWidth = width;
-        this->screenshotHeight = height;
+        this->backBufferCopyTextureId = textureId;
+        this->backBufferCopyX = x;
+        this->backBufferCopyY = y;
+        this->backBufferCopyWidth = width;
+        this->backBufferCopyHeight = height;
     }
 
     AnmLoadedSprite *GetSprite(i32 index)
@@ -275,9 +287,9 @@ struct AnmManager
     i32 idOffsetsByScript[MAX_ANM_SCRIPTS]; // Maps script IDs to the correct sprite offsets
     AnmRawEntry *anmFiles[MAX_ANM_FILES];
     u32 idOffsetsByFile[MAX_ANM_FILES]; // Maps file IDs to the correct sprite/script offsets
+    LPDIRECT3DSURFACE8 currentSurfaces[MAX_SURFACES];
     LPDIRECT3DSURFACE8 surfaces[MAX_SURFACES];
-    LPDIRECT3DSURFACE8 surfacesBis[MAX_SURFACES];
-    D3DXIMAGE_INFO surfaceSourceInfo[MAX_SURFACES];
+    D3DXIMAGE_INFO surfaceInfo[MAX_SURFACES];
     D3DCOLOR currentTextureFactor;
     LPDIRECT3DTEXTURE8 currentTexture;
     u8 currentBlendMode;
@@ -287,11 +299,11 @@ struct AnmManager
     AnmLoadedSprite *currentSprite;
     LPDIRECT3DVERTEXBUFFER8 vertexBuffer;
     RenderVertexInfo vertexBufferContents[4];
-    i32 screenshotTextureId;
-    i32 screenshotLeft;
-    i32 screenshotTop;
-    i32 screenshotWidth;
-    i32 screenshotHeight;
+    i32 backBufferCopyTextureId;
+    i32 backBufferCopyX;
+    i32 backBufferCopyY;
+    i32 backBufferCopyWidth;
+    i32 backBufferCopyHeight;
 };
 #if BUILT_SINCE(100)
 ZUN_ASSERT_TYPE(AnmManager, 0x2112c, 4);

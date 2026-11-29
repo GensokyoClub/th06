@@ -12,35 +12,36 @@
 
 namespace th06
 {
-#pragma var_order(i, currentBullet, effectIndex)
+#pragma var_order(i, bullet, variant)
 void ExInsCirnoRainbowBallJank(Enemy *enemy, EclRawInstr *curInstr)
 {
     i32 i;
 
-    Bullet *currentBullet = g_BulletManager.bullets;
-    i32 effectIndex = GET_INT_ARG(1);
+    Bullet *bullet = g_BulletManager.bullets;
+    i32 variant = GET_INT_ARG(1);
 
     g_EffectManager.SpawnParticles(PARTICLE_FLASH, &enemy->position);
-    for (i = 0; i < MAX_ENEMY_BULLETS; i++, currentBullet++)
+    for (i = 0; i < MAX_ENEMY_BULLETS; i++, bullet++)
     {
-        if (currentBullet->state == BULLET_STATE_INACTIVE || currentBullet->state == BULLET_STATE_DESPAWNING)
+        if (bullet->state == BULLET_STATE_INACTIVE || bullet->state == BULLET_STATE_DESPAWNING)
         {
             continue;
         }
 
-        currentBullet->color = BULLET_WHITE;
-        g_AnmManager->SetSprite(&currentBullet->vm, currentBullet->vm.baseSpriteId + currentBullet->color);
-        switch (effectIndex)
+        bullet->color = BULLET_WHITE;
+        g_AnmManager->SetSprite(&bullet->vm, bullet->vm.baseSpriteId + bullet->color);
+
+        switch (variant)
         {
-        case 0:
-            currentBullet->speed = 0.0f;
-            currentBullet->velocity = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+        case 0: // Freeze bullets
+            bullet->speed = 0.0f;
+            bullet->velocity = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
             break;
-        case 1:
-            currentBullet->exFlags |= EX_ACCELERATION;
-            currentBullet->exDuration = 220;
-            currentBullet->timer = 0;
-            sincosmul(&currentBullet->exAcceleration, g_Rng.GetRandomF32InRange(ZUN_2PI) - ZUN_PI, 0.01f);
+        case 1: // Random motion
+            bullet->exFlags |= EX_ACCELERATION;
+            bullet->exDuration = 220;
+            bullet->timer = 0;
+            sincosmul(&bullet->exAcceleration, g_Rng.GetRandomF32InRange(ZUN_2PI) - ZUN_PI, 0.01f);
             break;
         }
     }
@@ -209,19 +210,19 @@ void ExInsPatchouliShottypeSetVars(Enemy *enemy, EclRawInstr *curInstr)
         spells[3] = temp;
     }
 
-    u32 spell3 = g_Rng.GetRandomU16InRange(ARRAY_SIZE(spells) - 2);
-    enemy->currentContext.int3 = spells[spell3];
+    u32 spell3 = spells[g_Rng.GetRandomU16InRange(ARRAY_SIZE(spells) - 2)];
+    enemy->currentContext.int3 = spell3;
 #endif
 }
 
-#pragma var_order(playerBulletOffsetY, playerBulletOffsetX, bulletsLeft, i, currentBullet)
+#pragma var_order(playerDistanceY, playerDistanceX, bulletsLeft, i, bullet)
 void ExInsStage56Func4(Enemy *enemy, EclRawInstr *curInstr)
 {
     i32 bulletsLeft;
-    Bullet *currentBullet;
+    Bullet *bullet;
     i32 i;
-    f32 playerBulletOffsetX;
-    f32 playerBulletOffsetY;
+    f32 playerDistanceX;
+    f32 playerDistanceY;
 
     if (GET_INT_ARG(1) < 2)
     {
@@ -231,36 +232,36 @@ void ExInsStage56Func4(Enemy *enemy, EclRawInstr *curInstr)
     else
     {
         bulletsLeft = 14;
-        currentBullet = g_BulletManager.bullets;
+        bullet = g_BulletManager.bullets;
         if (g_GameManager.difficulty <= NORMAL)
         {
-            for (i = 0; i < MAX_ENEMY_BULLETS; i++, currentBullet++)
+            for (i = 0; i < MAX_ENEMY_BULLETS; i++, bullet++)
             {
-                if (currentBullet->state == BULLET_STATE_INACTIVE || currentBullet->state == BULLET_STATE_DESPAWNING)
+                if (bullet->state == BULLET_STATE_INACTIVE || bullet->state == BULLET_STATE_DESPAWNING)
                 {
                     continue;
                 }
 
-                if (currentBullet->vm.sprite != NULL && currentBullet->vm.sprite->height >= BULLET_SIZE_MEDIUM &&
-                    currentBullet->color != BULLET_GREEN8 && MULTIPLE_OF(g_Rng.GetRandomU16(), 4))
+                if (bullet->vm.sprite != NULL && bullet->vm.sprite->height >= BULLET_SIZE_MEDIUM &&
+                    bullet->color != BULLET_GREEN8 && MULTIPLE_OF(g_Rng.GetRandomU16(), 4))
                 {
-                    currentBullet->color = BULLET_GREEN8;
-                    g_AnmManager->SetSprite(&currentBullet->vm, currentBullet->vm.baseSpriteId + currentBullet->color);
+                    bullet->color = BULLET_GREEN8;
+                    g_AnmManager->SetSprite(&bullet->vm, bullet->vm.baseSpriteId + bullet->color);
 
-                    playerBulletOffsetX = currentBullet->pos.x - g_Player.position.x;
-                    playerBulletOffsetY = currentBullet->pos.y - g_Player.position.y;
+                    playerDistanceX = bullet->pos.x - g_Player.position.x;
+                    playerDistanceY = bullet->pos.y - g_Player.position.y;
 
-                    if (sqrtf(ZUN_SQUARE(playerBulletOffsetX) + ZUN_SQUARE(playerBulletOffsetY)) > 128.0f)
+                    if (sqrtf(ZUN_SQUARE(playerDistanceX) + ZUN_SQUARE(playerDistanceY)) > 128.0f)
                     {
-                        currentBullet->angle = g_Rng.GetRandomF32InRange(3.0f * ZUN_PI / 4.0f) + (ZUN_PI / 4.0f);
+                        bullet->angle = g_Rng.GetRandomF32InRange(3.0f * ZUN_PI / 4.0f) + (ZUN_PI / 4.0f);
                     }
                     else
                     {
-                        currentBullet->angle = g_Player.AngleFromPlayer(&currentBullet->pos) + ZUN_HALF_PI +
-                                               g_Rng.GetRandomF32InRange(ZUN_2PI);
+                        bullet->angle =
+                            g_Player.AngleFromPlayer(&bullet->pos) + ZUN_HALF_PI + g_Rng.GetRandomF32InRange(ZUN_2PI);
                     }
 
-                    sincosmul(&currentBullet->velocity, currentBullet->angle, currentBullet->speed);
+                    sincosmul(&bullet->velocity, bullet->angle, bullet->speed);
 
                     if (--bulletsLeft == 0)
                     {
@@ -272,33 +273,33 @@ void ExInsStage56Func4(Enemy *enemy, EclRawInstr *curInstr)
         else
         {
             bulletsLeft = 52;
-            for (i = 0; i < MAX_ENEMY_BULLETS; i++, currentBullet++)
+            for (i = 0; i < MAX_ENEMY_BULLETS; i++, bullet++)
             {
-                if (currentBullet->state == BULLET_STATE_INACTIVE || currentBullet->state == BULLET_STATE_DESPAWNING)
+                if (bullet->state == BULLET_STATE_INACTIVE || bullet->state == BULLET_STATE_DESPAWNING)
                 {
                     continue;
                 }
 
-                if (currentBullet->vm.sprite != NULL && currentBullet->vm.sprite->height >= BULLET_SIZE_MEDIUM &&
-                    currentBullet->color != BULLET_GREEN8 && MULTIPLE_OF(g_Rng.GetRandomU16(), 4))
+                if (bullet->vm.sprite != NULL && bullet->vm.sprite->height >= BULLET_SIZE_MEDIUM &&
+                    bullet->color != BULLET_GREEN8 && MULTIPLE_OF(g_Rng.GetRandomU16(), 4))
                 {
-                    currentBullet->color = BULLET_GREEN8;
-                    g_AnmManager->SetSprite(&currentBullet->vm, currentBullet->vm.baseSpriteId + currentBullet->color);
+                    bullet->color = BULLET_GREEN8;
+                    g_AnmManager->SetSprite(&bullet->vm, bullet->vm.baseSpriteId + bullet->color);
 
-                    playerBulletOffsetX = currentBullet->pos.x - g_Player.position.x;
-                    playerBulletOffsetY = currentBullet->pos.y - g_Player.position.y;
+                    playerDistanceX = bullet->pos.x - g_Player.position.x;
+                    playerDistanceY = bullet->pos.y - g_Player.position.y;
 
-                    if (sqrtf(ZUN_SQUARE(playerBulletOffsetX) + ZUN_SQUARE(playerBulletOffsetY)) > 128.0f)
+                    if (sqrtf(ZUN_SQUARE(playerDistanceX) + ZUN_SQUARE(playerDistanceY)) > 128.0f)
                     {
-                        currentBullet->angle = g_Rng.GetRandomF32InRange(ZUN_2PI);
+                        bullet->angle = g_Rng.GetRandomF32InRange(ZUN_2PI);
                     }
                     else
                     {
-                        currentBullet->angle = g_Player.AngleFromPlayer(&currentBullet->pos) + ZUN_HALF_PI +
-                                               g_Rng.GetRandomF32InRange(ZUN_2PI);
+                        bullet->angle =
+                            g_Player.AngleFromPlayer(&bullet->pos) + ZUN_HALF_PI + g_Rng.GetRandomF32InRange(ZUN_2PI);
                     }
 
-                    sincosmul(&currentBullet->velocity, currentBullet->angle, currentBullet->speed);
+                    sincosmul(&bullet->velocity, bullet->angle, bullet->speed);
 
                     if (--bulletsLeft == 0)
                     {
@@ -583,28 +584,25 @@ void ExInsStage6Func7(Enemy *enemy, EclRawInstr *curInstr)
     }
 }
 
-#pragma var_order(bulletProps, changedBullets, i, currentBullet)
+#pragma var_order(bulletProps, changedBullets, i, bullet)
 void ExInsStage6Func8(Enemy *enemy, EclRawInstr *curInstr)
 {
-    i32 changedBullets;
-    Bullet *currentBullet;
-    i32 i;
-
-    changedBullets = 0;
-    currentBullet = g_BulletManager.bullets;
+    i32 changedBullets = 0;
+    Bullet *bullet = g_BulletManager.bullets;
 
     EnemyShooter bulletProps;
 
-    for (i = 0; i < MAX_ENEMY_BULLETS; i++, currentBullet++)
+    i32 i;
+    for (i = 0; i < MAX_ENEMY_BULLETS; i++, bullet++)
     {
-        if (currentBullet->state == BULLET_STATE_INACTIVE || currentBullet->state == BULLET_STATE_DESPAWNING)
+        if (bullet->state == BULLET_STATE_INACTIVE || bullet->state == BULLET_STATE_DESPAWNING)
         {
             continue;
         }
 
-        if (currentBullet->vm.sprite != NULL && currentBullet->vm.sprite->height >= BULLET_SIZE_MEDIUM)
+        if (bullet->vm.sprite != NULL && bullet->vm.sprite->height >= BULLET_SIZE_MEDIUM)
         {
-            bulletProps.position = currentBullet->pos;
+            bulletProps.position = bullet->pos;
             bulletProps.sprite = BULLET_BALL;
             bulletProps.color = BULLET_DARK_RED;
             bulletProps.angle1 = g_Rng.GetRandomF32InRange(ZUN_2PI) - ZUN_PI;
@@ -621,43 +619,39 @@ void ExInsStage6Func8(Enemy *enemy, EclRawInstr *curInstr)
     enemy->currentContext.int3 = changedBullets;
 }
 
-#pragma var_order(unusedShooter, i, local64, currentBullet, randomAngleModifier)
+#pragma var_order(unusedShooter, i, distance, bullet, randomAngleModifier)
 void ExInsStage6Func9(Enemy *enemy, EclRawInstr *curInstr)
 {
-    Bullet *currentBullet;
 #if BUILT_SINCE(013)
     f32 distance;
 #endif
-    i32 i;
-    f32 randomAngleModifier;
 
-    currentBullet = g_BulletManager.bullets;
+    Bullet *bullet = g_BulletManager.bullets;
     EnemyShooter unusedShooter;
 
-    randomAngleModifier = g_Rng.GetRandomF32InRange(ZUN_2PI) - ZUN_PI;
+    f32 randomAngleModifier = g_Rng.GetRandomF32InRange(ZUN_2PI) - ZUN_PI;
     g_EffectManager.SpawnParticles(PARTICLE_FLASH, &enemy->position);
 
-    for (i = 0; i < MAX_ENEMY_BULLETS; i++, currentBullet++)
+    i32 i;
+    for (i = 0; i < MAX_ENEMY_BULLETS; i++, bullet++)
     {
-        if (currentBullet->state == BULLET_STATE_INACTIVE || currentBullet->state == BULLET_STATE_DESPAWNING)
+        if (bullet->state == BULLET_STATE_INACTIVE || bullet->state == BULLET_STATE_DESPAWNING)
         {
             continue;
         }
 
-        if (currentBullet->vm.sprite != NULL && currentBullet->vm.sprite->height < BULLET_SIZE_MEDIUM &&
-            currentBullet->speed == 0.0f)
+        if (bullet->vm.sprite != NULL && bullet->vm.sprite->height < BULLET_SIZE_MEDIUM && bullet->speed == 0.0f)
         {
-            currentBullet->exFlags |= EX_ACCELERATION;
+            bullet->exFlags |= EX_ACCELERATION;
 #if BUILT_SINCE(100)
-            currentBullet->color = BULLET_RED;
-            g_AnmManager->SetSprite(&currentBullet->vm, currentBullet->vm.baseSpriteId + currentBullet->color);
+            bullet->color = BULLET_RED;
+            g_AnmManager->SetSprite(&bullet->vm, bullet->vm.baseSpriteId + bullet->color);
 #endif
-            currentBullet->speed = 0.01f;
-            currentBullet->timer = 0;
-            currentBullet->exDuration = 120;
+            bullet->speed = 0.01f;
+            bullet->timer = 0;
+            bullet->exDuration = 120;
 #if BUILT_SINCE(013)
-            distance = ZUN_SQUARE(enemy->position.x - currentBullet->pos.x) +
-                       ZUN_SQUARE(enemy->position.y - currentBullet->pos.y);
+            distance = ZUN_SQUARE(enemy->position.x - bullet->pos.x) + ZUN_SQUARE(enemy->position.y - bullet->pos.y);
             if (distance > 0.1f)
             {
                 distance = sqrtf(distance);
@@ -667,50 +661,49 @@ void ExInsStage6Func9(Enemy *enemy, EclRawInstr *curInstr)
                 distance = 0.0f;
             }
 
-            sincosmul(&currentBullet->exAcceleration, distance * ZUN_PI / 256.0f + randomAngleModifier, 0.01f);
+            sincosmul(&bullet->exAcceleration, distance * ZUN_PI / 256.0f + randomAngleModifier, 0.01f);
 #else
             // Builds before 2002-08-25 take the square root of any distance, including zero.
-            sincosmul(&currentBullet->exAcceleration,
-                      sqrtf(ZUN_SQUARE(enemy->position.x - currentBullet->pos.x) +
-                            ZUN_SQUARE(enemy->position.y - currentBullet->pos.y)) *
-                              ZUN_PI / 256.0f +
-                          randomAngleModifier,
-                      0.01f);
+            sincosmul(
+                &bullet->exAcceleration,
+                sqrtf(ZUN_SQUARE(enemy->position.x - bullet->pos.x) + ZUN_SQUARE(enemy->position.y - bullet->pos.y)) *
+                        ZUN_PI / 256.0f +
+                    randomAngleModifier,
+                0.01f);
 #endif
         }
     }
 }
 
-#pragma var_order(unusedShooter, i, currentBullet, unusedRandomAngle)
+#pragma var_order(unusedShooter, i, bullet, unusedRandomAngle)
 void ExInsStage6Func11(Enemy *enemy, EclRawInstr *curInstr)
 {
-    Bullet *currentBullet = g_BulletManager.bullets;
-    i32 i;
+    Bullet *bullet = g_BulletManager.bullets;
     EnemyShooter unusedShooter;
 
     f32 unusedRandomAngle = g_Rng.GetRandomF32InRange(ZUN_2PI) - ZUN_PI;
     g_EffectManager.SpawnParticles(PARTICLE_FLASH, &enemy->position);
 
-    for (i = 0; i < MAX_ENEMY_BULLETS; i++, currentBullet++)
+    i32 i;
+    for (i = 0; i < MAX_ENEMY_BULLETS; i++, bullet++)
     {
-        if (currentBullet->state == BULLET_STATE_INACTIVE || currentBullet->state == BULLET_STATE_DESPAWNING)
+        if (bullet->state == BULLET_STATE_INACTIVE || bullet->state == BULLET_STATE_DESPAWNING)
         {
             continue;
         }
 
-        if (currentBullet->vm.sprite != NULL && currentBullet->vm.sprite->height < BULLET_SIZE_MEDIUM &&
-            currentBullet->speed == 0.0f)
+        if (bullet->vm.sprite != NULL && bullet->vm.sprite->height < BULLET_SIZE_MEDIUM && bullet->speed == 0.0f)
         {
-            currentBullet->exFlags |= EX_ACCELERATION;
+            bullet->exFlags |= EX_ACCELERATION;
 #if BUILT_SINCE(100)
-            currentBullet->color = BULLET_RED;
-            g_AnmManager->SetSprite(&currentBullet->vm, currentBullet->vm.baseSpriteId + currentBullet->color);
+            bullet->color = BULLET_RED;
+            g_AnmManager->SetSprite(&bullet->vm, bullet->vm.baseSpriteId + bullet->color);
 #endif
-            currentBullet->speed = 0.01f;
-            currentBullet->timer = 0;
-            currentBullet->exDuration = 120;
+            bullet->speed = 0.01f;
+            bullet->timer = 0;
+            bullet->exDuration = 120;
 
-            sincosmul(&currentBullet->exAcceleration, g_Rng.GetRandomF32InRange(ZUN_2PI) - ZUN_PI, 0.01f);
+            sincosmul(&bullet->exAcceleration, g_Rng.GetRandomF32InRange(ZUN_2PI) - ZUN_PI, 0.01f);
         }
     }
 }
@@ -728,10 +721,10 @@ void ExInsBatTransformation(Enemy *enemy, EclRawInstr *curInstr)
     ExInsBatWingEffect(enemy, curInstr);
     if (g_Player.bomb.isActive)
     {
-        if (enemy->anmPoseLeft >= 0) // Check if poses are enabled
+        if (IS_VALID_SCRIPT_ID(enemy->anmPoseLeft)) // Check if poses are enabled
         {
             g_AnmManager->SetScript(&enemy->primaryVm, ANM_SCRIPT_ENEMY_END);
-            enemy->anmPoseLeft = -1; // Disable poses for duration of transformation
+            enemy->anmPoseLeft = NO_SCRIPT; // Disable poses for duration of transformation
         }
 
         enemy->flags.isInteractable = false;
@@ -745,7 +738,7 @@ void ExInsBatTransformation(Enemy *enemy, EclRawInstr *curInstr)
         if (enemy->transformTimer > 0 && (enemy->transformTimer--, enemy->transformTimer == 0))
 #endif
         {
-            if (enemy->anmPoseLeft < 0) // Check if poses are disabled
+            if (!IS_VALID_SCRIPT_ID(enemy->anmPoseLeft)) // Check if poses are disabled
             {
                 g_AnmManager->SetScript(&enemy->primaryVm, ANM_OFFSET_ENEMY + 160);
                 enemy->anmPoseLeft = 161;
@@ -793,7 +786,7 @@ void ExInsStageXFunc13(Enemy *enemy, EclRawInstr *curInstr)
     enemy->currentContext.int3++;
 }
 
-#pragma var_order(bulletPosition, i, angleSin, currentLaser, angleCos, positionMultiplier)
+#pragma var_order(bulletPosition, i, angleSin, currentLaser, angleCos, offset)
 void ExInsStageXFunc14(Enemy *enemy, EclRawInstr *curInstr)
 {
     f32 angleCos;
@@ -801,7 +794,7 @@ void ExInsStageXFunc14(Enemy *enemy, EclRawInstr *curInstr)
     D3DXVECTOR3 bulletPosition;
     Laser *currentLaser;
     i32 i;
-    f32 positionMultiplier;
+    f32 offset;
 
     enemy->currentContext.int3 = 0;
     for (i = 0; i < 8; i++)
@@ -809,17 +802,17 @@ void ExInsStageXFunc14(Enemy *enemy, EclRawInstr *curInstr)
         if (enemy->lasers[i] != NULL && enemy->lasers[i]->inUse)
         {
             currentLaser = enemy->lasers[i];
-            positionMultiplier = currentLaser->startOffset;
+            offset = currentLaser->startOffset;
             fsincos_wrapper(&angleSin, &angleCos, currentLaser->angle);
 
-            while (currentLaser->endOffset > positionMultiplier)
+            while (currentLaser->endOffset > offset)
             {
-                bulletPosition.x = angleCos * positionMultiplier + currentLaser->pos.x;
-                bulletPosition.y = angleSin * positionMultiplier + currentLaser->pos.y;
+                bulletPosition.x = angleCos * offset + currentLaser->pos.x;
+                bulletPosition.y = angleSin * offset + currentLaser->pos.y;
                 bulletPosition.z = 0.0f;
                 enemy->bulletProps.position = bulletPosition;
                 g_BulletManager.SpawnBulletPattern(&enemy->bulletProps);
-                positionMultiplier += 48.0f;
+                offset += 48.0f;
             }
 
             enemy->currentContext.int3++;
@@ -827,11 +820,11 @@ void ExInsStageXFunc14(Enemy *enemy, EclRawInstr *curInstr)
     }
 }
 
-#pragma var_order(unusedShooter, totalIterations, i, innerBullet, enemyAngle, distance, currentBullet, bulletsAngle, j)
+#pragma var_order(unusedShooter, totalIterations, i, innerBullet, enemyAngle, distance, bullet, bulletsAngle, j)
 void ExInsStageXFunc15(Enemy *enemy, EclRawInstr *curInstr)
 {
     f32 bulletsAngle;
-    Bullet *currentBullet;
+    Bullet *bullet;
     f32 distance;
     f32 enemyAngle;
     i32 i;
@@ -840,20 +833,20 @@ void ExInsStageXFunc15(Enemy *enemy, EclRawInstr *curInstr)
     i32 totalIterations;
 
     totalIterations = 0;
-    currentBullet = g_BulletManager.bullets;
+    bullet = g_BulletManager.bullets;
     EnemyShooter unusedShooter;
 
-    for (i = 0; i < MAX_ENEMY_BULLETS; i++, currentBullet++)
+    for (i = 0; i < MAX_ENEMY_BULLETS; i++, bullet++)
     {
-        if (currentBullet->state == BULLET_STATE_INACTIVE || currentBullet->state == BULLET_STATE_DESPAWNING)
+        if (bullet->state == BULLET_STATE_INACTIVE || bullet->state == BULLET_STATE_DESPAWNING)
         {
             continue;
         }
 
-        if (currentBullet->vm.sprite != NULL && currentBullet->vm.sprite->height >= BULLET_SIZE_MEDIUM)
+        if (bullet->vm.sprite != NULL && bullet->vm.sprite->height >= BULLET_SIZE_MEDIUM)
         {
             totalIterations++;
-            enemyAngle = atan2f(currentBullet->pos.y - enemy->position.y, currentBullet->pos.x - enemy->position.x);
+            enemyAngle = atan2f(bullet->pos.y - enemy->position.y, bullet->pos.x - enemy->position.x);
 
             for (j = 0, innerBullet = g_BulletManager.bullets; j < MAX_ENEMY_BULLETS; j++, innerBullet++)
             {
@@ -864,8 +857,8 @@ void ExInsStageXFunc15(Enemy *enemy, EclRawInstr *curInstr)
 
                 if (innerBullet->vm.sprite != NULL && innerBullet->vm.sprite->height < BULLET_SIZE_MEDIUM &&
                     innerBullet->speed == 0.0f &&
-                    (distance = sqrtf(ZUN_SQUARE(innerBullet->pos.x - currentBullet->pos.x) +
-                                      ZUN_SQUARE(innerBullet->pos.y - currentBullet->pos.y))) < 64.0f)
+                    (distance = sqrtf(ZUN_SQUARE(innerBullet->pos.x - bullet->pos.x) +
+                                      ZUN_SQUARE(innerBullet->pos.y - bullet->pos.y))) < 64.0f)
                 {
                     innerBullet->exFlags |= EX_ACCELERATION;
                     innerBullet->speed = 0.01f;

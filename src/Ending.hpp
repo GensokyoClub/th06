@@ -48,7 +48,8 @@ struct Ending
 {
     Ending()
     {
-        memset(this, 0, sizeof(Ending));
+        ZERO_MEMORY(this);
+
         this->longDelay = 8;
         this->pauseTimer = 0;
         this->scriptTime = 0;

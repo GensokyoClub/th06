@@ -32,12 +32,12 @@ void EnemyManager::Initialize()
     i32 i;
 
     Enemy *enemy = &this->enemies[0];
-    memset(this, 0, sizeof(EnemyManager));
+    ZERO_MEMORY(this);
     enemy = &this->enemyTemplate;
-    memset(enemy, 0, sizeof(Enemy));
+    ZERO_MEMORY(enemy);
     for (i = 0; i < ENEMY_ANM_SLOTS; i++)
     {
-        enemy->vms[i].scriptId = -1;
+        enemy->vms[i].scriptId = NO_SCRIPT;
     }
     enemy->flags.isSlotOccupied = true;
     enemy->phaseTimer = 0;
@@ -63,15 +63,15 @@ void EnemyManager::Initialize()
     enemy->shootInterval = 0;
     enemy->shootIntervalTimer = 0;
     enemy->shootOffset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-    enemy->anmPoseLeft = -1;
-    enemy->anmPoseRight = -1;
-    enemy->anmPoseDefault = -1;
+    enemy->anmPoseLeft = NO_SCRIPT;
+    enemy->anmPoseRight = NO_SCRIPT;
+    enemy->anmPoseDefault = NO_SCRIPT;
     enemy->flags.isDamageable = true;
     enemy->flags.deathMode = EnemyDeath_DespawnNoCallback;
-    enemy->deathCallbackSub = -1;
+    enemy->deathCallbackSub = NO_SUB;
     enemy->flags.hasMovementBounds = false;
     enemy->spellEffectCount = 0;
-    enemy->runInterrupt = -1;
+    enemy->pendingInterrupt = -1;
     enemy->lifeCallbackThreshold = -1;
     enemy->timerCallbackThreshold = -1;
     enemy->laserStore = 0;
@@ -106,7 +106,7 @@ Enemy *EnemyManager::SpawnEnemy(i32 eclSubId, D3DXVECTOR3 *pos, i16 life, i16 it
         }
 
         newEnemy->position = *pos;
-        g_EclManager.CallEclSub(&newEnemy->currentContext, eclSubId);
+        g_EclManager.SetEclSub(&newEnemy->currentContext, eclSubId);
         g_EclManager.RunEcl(newEnemy);
         newEnemy->color = newEnemy->primaryVm.color;
         newEnemy->itemDrop = itemDrop;
@@ -323,7 +323,7 @@ void EnemyManager::RunEclTimeline()
                 }
                 break;
             case TIMELINE_OPCODE_BOSS_INTERRUPT:
-                this->bosses[this->timelineInstr->args[0]]->runInterrupt = this->timelineInstr->args[1];
+                this->bosses[this->timelineInstr->args[0]]->pendingInterrupt = this->timelineInstr->args[1];
                 break;
             case TIMELINE_OPCODE_PLAYER_POWER:
                 g_GameManager.currentPower = this->timelineInstr->arg0;
@@ -355,8 +355,12 @@ BOOL Enemy::HandleLifeCallback()
     if (this->life < this->lifeCallbackThreshold)
     {
         this->life = this->lifeCallbackThreshold;
-        g_EclManager.CallEclSub(&this->currentContext, this->lifeCallbackSub);
+        g_EclManager.SetEclSub(&this->currentContext, this->lifeCallbackSub);
         this->lifeCallbackThreshold = -1;
+        // BUG: Life callbacks are handled before timer callbacks within
+        // the same tick, so copying the death callback sub into the timer callback
+        // causes the death callback to trigger if both life/timer thresholds
+        // are hit during a single tick.
         this->timerCallbackSub = this->deathCallbackSub;
         this->ResetRank();
         this->stackDepth = 0;
@@ -374,10 +378,10 @@ BOOL Enemy::HandleLifeCallback()
             }
             curEnemy->life = 0;
 
-            if (!curEnemy->flags.isInteractable && curEnemy->deathCallbackSub >= 0)
+            if (!curEnemy->flags.isInteractable && IS_VALID_SUB_ID(curEnemy->deathCallbackSub))
             {
-                g_EclManager.CallEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
-                curEnemy->deathCallbackSub = -1;
+                g_EclManager.SetEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
+                curEnemy->deathCallbackSub = NO_SUB;
             }
         }
         return true;
@@ -400,7 +404,7 @@ BOOL Enemy::HandleTimerCallback()
             this->life = this->lifeCallbackThreshold;
             this->lifeCallbackThreshold = -1;
         }
-        g_EclManager.CallEclSub(&this->currentContext, this->timerCallbackSub);
+        g_EclManager.SetEclSub(&this->currentContext, this->timerCallbackSub);
         this->timerCallbackThreshold = -1;
         this->timerCallbackSub = this->deathCallbackSub;
         this->phaseTimer = 0;
@@ -427,10 +431,10 @@ BOOL Enemy::HandleTimerCallback()
             }
             curEnemy->life = 0;
 
-            if (!curEnemy->flags.isInteractable && curEnemy->deathCallbackSub >= 0)
+            if (!curEnemy->flags.isInteractable && IS_VALID_SUB_ID(curEnemy->deathCallbackSub))
             {
-                g_EclManager.CallEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
-                curEnemy->deathCallbackSub = -1;
+                g_EclManager.SetEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
+                curEnemy->deathCallbackSub = NO_SUB;
             }
         }
         this->ResetRank();
@@ -542,9 +546,10 @@ static ChainCallbackResult EnemyManager_OnUpdate(EnemyManager *mgr)
         curEnemy->color = curEnemy->primaryVm.color;
         for (j = 0; j < ENEMY_ANM_SLOTS; j++)
         {
-            if (curEnemy->vms[j].scriptId >= 0 && g_AnmManager->RunAnm(&curEnemy->vms[j]) != SCRIPT_RUNNING)
+            if (IS_VALID_SCRIPT_ID(curEnemy->vms[j].scriptId) &&
+                g_AnmManager->RunAnm(&curEnemy->vms[j]) != SCRIPT_RUNNING)
             {
-                curEnemy->vms[j].scriptId = -1;
+                curEnemy->vms[j].scriptId = NO_SCRIPT;
             }
         }
         hitByBomb = false;
@@ -672,12 +677,12 @@ static ChainCallbackResult EnemyManager_OnUpdate(EnemyManager *mgr)
                 g_SoundPlayer.PlaySoundId((i % 2) + SOUND_ENEMY_DIE);
                 g_EffectManager.SpawnParticles(curEnemy->deathParticle, &curEnemy->position);
                 g_EffectManager.SpawnParticles(curEnemy->deathSparkParticle + PARTICLE_SPARK, &curEnemy->position, 4);
-                if (curEnemy->deathCallbackSub >= 0)
+                if (IS_VALID_SUB_ID(curEnemy->deathCallbackSub))
                 {
                     curEnemy->ResetRank();
                     curEnemy->stackDepth = 0;
-                    g_EclManager.CallEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
-                    curEnemy->deathCallbackSub = -1;
+                    g_EclManager.SetEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
+                    curEnemy->deathCallbackSub = NO_SUB;
                 }
             }
             if (curEnemy->flags.isBoss && !g_Gui.IsMsgActive())
@@ -733,7 +738,7 @@ static ChainCallbackResult EnemyManager_OnDraw(EnemyManager *mgr)
         curEnemyVm = &curEnemy->vms[0];
         for (j = 0; j < ENEMY_ANM_SLOTS / 2; j++, curEnemyVm++)
         {
-            if (curEnemyVm->scriptId >= 0)
+            if (IS_VALID_SCRIPT_ID(curEnemyVm->scriptId))
             {
                 if (curEnemyVm->autoRotate != AnmAutoRotate_Off)
                 {
@@ -753,7 +758,7 @@ static ChainCallbackResult EnemyManager_OnDraw(EnemyManager *mgr)
         g_AnmManager->Draw3D(&curEnemy->primaryVm);
         for (j = ENEMY_ANM_SLOTS / 2; j < ENEMY_ANM_SLOTS; j++, curEnemyVm++)
         {
-            if (curEnemyVm->scriptId >= 0)
+            if (IS_VALID_SCRIPT_ID(curEnemyVm->scriptId))
             {
                 if (curEnemyVm->autoRotate != AnmAutoRotate_Off)
                 {
@@ -794,8 +799,8 @@ static ZunResult EnemyManager_AddedCallback(EnemyManager *enemyManager)
 
 static ZunResult EnemyManager_DeletedCallback(EnemyManager *mgr)
 {
-    g_AnmManager->ReleaseAnm(ANM_FILE_ENEMY2);
-    g_AnmManager->ReleaseAnm(ANM_FILE_ENEMY);
+    g_AnmManager->UnloadAnm(ANM_FILE_ENEMY2);
+    g_AnmManager->UnloadAnm(ANM_FILE_ENEMY);
     return ZUN_SUCCESS;
 }
 

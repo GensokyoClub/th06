@@ -15,22 +15,15 @@ const D3DFORMAT g_TextureFormatD3D8Mapping[] = {
     D3DFMT_UNKNOWN, D3DFMT_A8R8G8B8, D3DFMT_A1R5G5B5, D3DFMT_R5G6B5, D3DFMT_R8G8B8, D3DFMT_A4R4G4B4,
 };
 
-#define TEX_FMT_UNKNOWN 0
-#define TEX_FMT_A8R8G8B8 1
-#define TEX_FMT_A1R5G5B5 2
-#define TEX_FMT_R5G6B5 3
-#define TEX_FMT_R8G8B8 4
-#define TEX_FMT_A4R4G4B4 5
-
 AnmManager::AnmManager()
 {
     this->spriteCount = 0;
 
-    memset(this, 0, sizeof(AnmManager));
+    ZERO_MEMORY(this);
 
     for (i32 i = 0; i < MAX_ANM_SPRITES; i++)
     {
-        this->sprites[i].textureId = -1;
+        this->sprites[i].textureId = NO_TEXTURE;
     }
 
     g_PrimitivesToDrawVertexBuf[0].position_w = g_PrimitivesToDrawVertexBuf[1].position_w =
@@ -59,10 +52,10 @@ AnmManager::AnmManager()
     this->currentTexture = NULL;
     this->currentBlendMode = AnmBlendMode_Normal;
     this->currentColorOp = AnmColorOp_Modulate;
-    this->currentTextureFactor = 1;
+    this->currentTextureFactor = 1; // NOTE: this is set like a mode parameter despite being a color
     this->currentVertexShader = AnmVertexShader_0;
     this->currentZWriteDisable = false;
-    this->screenshotTextureId = -1;
+    this->backBufferCopyTextureId = NO_TEXTURE;
 }
 
 AnmManager::~AnmManager()
@@ -99,13 +92,12 @@ void AnmManager::SetupVertexBuffer()
     g_PrimitivesToDrawUnknown[3].texture_u = this->vertexBufferContents[3].texture_u;
     g_PrimitivesToDrawUnknown[3].texture_v = this->vertexBufferContents[3].texture_v;
 
-    BYTE *buffer;
-
     if (!g_Supervisor.IsVertexBufferDisabled())
     {
         g_Supervisor.d3dDevice->CreateVertexBuffer(sizeof(this->vertexBufferContents), 0, D3DFVF_TEX1 | D3DFVF_XYZ,
                                                    D3DPOOL_MANAGED, &this->vertexBuffer);
 
+        BYTE *buffer;
         this->vertexBuffer->Lock(0, 0, &buffer, 0);
         memcpy(buffer, this->vertexBufferContents, sizeof(this->vertexBufferContents));
         this->vertexBuffer->Unlock();
@@ -116,7 +108,7 @@ void AnmManager::SetupVertexBuffer()
 
 ZunResult AnmManager::LoadTexture(i32 textureId, const char *textureName, i32 textureFormat, D3DCOLOR colorKey)
 {
-    ReleaseTexture(textureId);
+    this->UnloadTexture(textureId);
     this->textureFiles[textureId] = FileSystem::OpenPath(textureName);
 
     if (this->textureFiles[textureId] == NULL)
@@ -277,12 +269,12 @@ ZunResult AnmManager::CreateEmptyTexture(i32 textureId, u32 width, u32 height, i
 }
 
 #pragma var_order(anmEntry, texturePath, rawSprite, i, curOffset)
-ZunResult AnmManager::LoadAnm(i32 anmIdx, const char *path, i32 idOffset)
+ZunResult AnmManager::LoadAnm(i32 anmSlot, const char *path, i32 idOffset)
 {
-    this->ReleaseAnm(anmIdx);
-    this->anmFiles[anmIdx] = (AnmRawEntry *)FileSystem::OpenPath(path);
+    this->UnloadAnm(anmSlot);
+    this->anmFiles[anmSlot] = (AnmRawEntry *)FileSystem::OpenPath(path);
 
-    AnmRawEntry *anmEntry = this->anmFiles[anmIdx];
+    AnmRawEntry *anmEntry = this->anmFiles[anmSlot];
 
     if (anmEntry == NULL)
     {
@@ -290,7 +282,7 @@ ZunResult AnmManager::LoadAnm(i32 anmIdx, const char *path, i32 idOffset)
         return ZUN_ERROR;
     }
 
-    anmEntry->textureId = anmIdx;
+    anmEntry->textureId = anmSlot;
 
     const char *texturePath = OFFSET_PTR(char *, anmEntry, anmEntry->texturePathOffset);
 
@@ -322,12 +314,12 @@ ZunResult AnmManager::LoadAnm(i32 anmIdx, const char *path, i32 idOffset)
     AnmRawSprite *rawSprite;
 
     i32 i;
-    for (i = 0; i < this->anmFiles[anmIdx]->numSprites; i++, curOffset++)
+    for (i = 0; i < this->anmFiles[anmSlot]->numSprites; i++, curOffset++)
     {
         rawSprite = OFFSET_PTR(AnmRawSprite *, anmEntry, *curOffset);
 
         AnmLoadedSprite loadedSprite;
-        loadedSprite.textureId = this->anmFiles[anmIdx]->textureId;
+        loadedSprite.textureId = this->anmFiles[anmSlot]->textureId;
         loadedSprite.bounds.left = rawSprite->position.x;
         loadedSprite.bounds.top = rawSprite->position.y;
         loadedSprite.bounds.right = rawSprite->position.x + rawSprite->size.x;
@@ -343,38 +335,38 @@ ZunResult AnmManager::LoadAnm(i32 anmIdx, const char *path, i32 idOffset)
         this->idOffsetsByScript[curOffset[0] + idOffset] = idOffset;
     }
 
-    this->idOffsetsByFile[anmIdx] = idOffset;
+    this->idOffsetsByFile[anmSlot] = idOffset;
 
     return ZUN_SUCCESS;
 }
 
 #pragma var_order(entry, spriteId, idOffset, i, curOffset)
-void AnmManager::ReleaseAnm(i32 anmIdx)
+void AnmManager::UnloadAnm(i32 anmSlot)
 {
-    if (this->anmFiles[anmIdx] != NULL)
+    if (this->anmFiles[anmSlot] != NULL)
     {
         i32 *spriteId;
-        i32 idOffset = this->idOffsetsByFile[anmIdx];
-        u32 *curOffset = this->anmFiles[anmIdx]->spriteOffsets;
+        i32 idOffset = this->idOffsetsByFile[anmSlot];
+        u32 *curOffset = this->anmFiles[anmSlot]->spriteOffsets;
 
         i32 i;
-        for (i = 0; i < this->anmFiles[anmIdx]->numSprites; i++, curOffset++)
+        for (i = 0; i < this->anmFiles[anmSlot]->numSprites; i++, curOffset++)
         {
-            spriteId = OFFSET_PTR(i32 *, this->anmFiles[anmIdx], *curOffset);
-            memset(&this->sprites[*spriteId + idOffset], 0, sizeof(AnmLoadedSprite));
-            this->sprites[*spriteId + idOffset].textureId = -1;
+            spriteId = OFFSET_PTR(i32 *, this->anmFiles[anmSlot], *curOffset);
+            ZERO_MEMORY(&this->sprites[*spriteId + idOffset]);
+            this->sprites[*spriteId + idOffset].textureId = NO_TEXTURE;
         }
 
-        for (i = 0; i < this->anmFiles[anmIdx]->numScripts; i++, curOffset += 2)
+        for (i = 0; i < this->anmFiles[anmSlot]->numScripts; i++, curOffset += 2)
         {
             this->scripts[curOffset[0] + idOffset] = NULL;
             this->idOffsetsByScript[curOffset[0] + idOffset] = 0;
         }
-        this->idOffsetsByFile[anmIdx] = 0;
-        AnmRawEntry *entry = this->anmFiles[anmIdx];
-        this->ReleaseTexture(entry->textureId);
-        ZUN_FREE(this->anmFiles[anmIdx]);
-        this->anmFiles[anmIdx] = NULL;
+        this->idOffsetsByFile[anmSlot] = 0;
+        AnmRawEntry *entry = this->anmFiles[anmSlot];
+        this->UnloadTexture(entry->textureId);
+        ZUN_FREE(this->anmFiles[anmSlot]);
+        this->anmFiles[anmSlot] = NULL;
         this->currentBlendMode = AnmBlendMode_NotSet;
         this->currentColorOp = AnmColorOp_NotSet;
         this->currentVertexShader = AnmVertexShader_NotSet;
@@ -382,7 +374,7 @@ void AnmManager::ReleaseAnm(i32 anmIdx)
     }
 }
 
-void AnmManager::ReleaseTexture(i32 textureId)
+void AnmManager::UnloadTexture(i32 textureId)
 {
     SAFE_RELEASE(this->textures[textureId]);
     ZUN_FREE(this->textureFiles[textureId]);
@@ -392,7 +384,7 @@ void AnmManager::ReleaseTexture(i32 textureId)
 void AnmManager::LoadSprite(u32 spriteId, AnmLoadedSprite *sprite)
 {
     this->sprites[spriteId] = *sprite;
-    this->sprites[spriteId].spriteId = this->spriteCount++;
+    this->sprites[spriteId].uniqueId = this->spriteCount++;
 
     this->sprites[spriteId].uv.left = this->sprites[spriteId].bounds.left / (this->sprites[spriteId].textureWidth);
     this->sprites[spriteId].uv.right = this->sprites[spriteId].bounds.right / (this->sprites[spriteId].textureWidth);
@@ -405,7 +397,7 @@ void AnmManager::LoadSprite(u32 spriteId, AnmLoadedSprite *sprite)
 
 ZunResult AnmManager::SetSprite(AnmVm *vm, i32 spriteId)
 {
-    if (this->sprites[spriteId].textureId < 0)
+    if (!IS_VALID_TEXTURE_ID(this->sprites[spriteId].textureId))
     {
         return ZUN_ERROR;
     }
@@ -824,6 +816,17 @@ ZunResult AnmManager::Draw3DRotated(AnmVm *vm)
     // Load sprite if vm->sprite is not the same as current sprite.
     if (this->currentSprite != vm->sprite)
     {
+        // BUG: DrawSprite expects changing the current sprite to have updated
+        // the UV coords in g_PrimitivesToDrawVertexBuf, but that doesn't happen
+        // here. This causes stale UVs to be used if the next DrawSprite call
+        // uses the same sprite, which happens with laser/bullet spawn effects
+        // when hardware vertices aren't supported.
+        //
+        // Before version 1.01 this also applied to the current FVF type and
+        // caused sprites to stop rendering. ZUN likely got a bug report about
+        // this and moved the FVF change out of the sprite logic, but didn't
+        // consider UV coordinates. The result looks "close enough" so people
+        // may not have reported the new form of the issue.
         this->currentSprite = vm->sprite;
         textureMatrix = vm->matrix;
         textureMatrix.m[2][0] = vm->sprite->uv.left + vm->uvScroll.x;
@@ -1376,9 +1379,9 @@ void AnmManager::DrawTextToTextureCenter(AnmVm *vm, D3DCOLOR textColor, D3DCOLOR
 
 ZunResult AnmManager::LoadSurface(i32 surfaceIdx, const char *path)
 {
-    if (this->surfaces[surfaceIdx] != NULL)
+    if (this->currentSurfaces[surfaceIdx] != NULL)
     {
-        this->ReleaseSurface(surfaceIdx);
+        this->UnloadSurface(surfaceIdx);
     }
     u8 *data = FileSystem::OpenPath(path);
     if (data == NULL)
@@ -1395,35 +1398,35 @@ ZunResult AnmManager::LoadSurface(i32 surfaceIdx, const char *path)
     }
 
     if (D3DXLoadSurfaceFromFileInMemory(surface, NULL, NULL, data, g_ReadFileSize, NULL, D3DX_FILTER_NONE, 0,
-                                        &this->surfaceSourceInfo[surfaceIdx]) != D3D_OK)
+                                        &this->surfaceInfo[surfaceIdx]) != D3D_OK)
     {
         goto fail;
     }
-    if (g_Supervisor.d3dDevice->CreateRenderTarget(this->surfaceSourceInfo[surfaceIdx].Width,
-                                                   this->surfaceSourceInfo[surfaceIdx].Height,
+    if (g_Supervisor.d3dDevice->CreateRenderTarget(this->surfaceInfo[surfaceIdx].Width,
+                                                   this->surfaceInfo[surfaceIdx].Height,
                                                    g_Supervisor.presentParameters.BackBufferFormat, D3DMULTISAMPLE_NONE,
-                                                   TRUE, &this->surfaces[surfaceIdx]) != D3D_OK &&
+                                                   TRUE, &this->currentSurfaces[surfaceIdx]) != D3D_OK &&
         g_Supervisor.d3dDevice->CreateImageSurface(
-            this->surfaceSourceInfo[surfaceIdx].Width, this->surfaceSourceInfo[surfaceIdx].Height,
-            g_Supervisor.presentParameters.BackBufferFormat, &this->surfaces[surfaceIdx]) != D3D_OK)
+            this->surfaceInfo[surfaceIdx].Width, this->surfaceInfo[surfaceIdx].Height,
+            g_Supervisor.presentParameters.BackBufferFormat, &this->currentSurfaces[surfaceIdx]) != D3D_OK)
     {
         goto fail;
     }
     if (g_Supervisor.d3dDevice->CreateImageSurface(
-            this->surfaceSourceInfo[surfaceIdx].Width, this->surfaceSourceInfo[surfaceIdx].Height,
-            g_Supervisor.presentParameters.BackBufferFormat, &this->surfacesBis[surfaceIdx]) != D3D_OK)
+            this->surfaceInfo[surfaceIdx].Width, this->surfaceInfo[surfaceIdx].Height,
+            g_Supervisor.presentParameters.BackBufferFormat, &this->surfaces[surfaceIdx]) != D3D_OK)
     {
         goto fail;
     }
 
-    if (D3DXLoadSurfaceFromSurface(this->surfaces[surfaceIdx], NULL, NULL, surface, NULL, NULL, D3DX_FILTER_NONE, 0) !=
-        D3D_OK)
+    if (D3DXLoadSurfaceFromSurface(this->currentSurfaces[surfaceIdx], NULL, NULL, surface, NULL, NULL, D3DX_FILTER_NONE,
+                                   COLOR_NONE) != D3D_OK)
     {
         goto fail;
     }
 
-    if (D3DXLoadSurfaceFromSurface(this->surfacesBis[surfaceIdx], NULL, NULL, surface, NULL, NULL, D3DX_FILTER_NONE,
-                                   0) != D3D_OK)
+    if (D3DXLoadSurfaceFromSurface(this->surfaces[surfaceIdx], NULL, NULL, surface, NULL, NULL, D3DX_FILTER_NONE,
+                                   COLOR_NONE) != D3D_OK)
     {
         goto fail;
     }
@@ -1438,140 +1441,143 @@ fail:
     return ZUN_ERROR;
 }
 
-void AnmManager::ReleaseSurface(i32 surfaceIdx)
+void AnmManager::UnloadSurface(i32 surfaceIdx)
 {
+    SAFE_RELEASE(this->currentSurfaces[surfaceIdx]);
     SAFE_RELEASE(this->surfaces[surfaceIdx]);
-    SAFE_RELEASE(this->surfacesBis[surfaceIdx]);
 }
 
-void AnmManager::CopySurfaceToBackBuffer(i32 surfaceIdx, i32 left, i32 top, i32 x, i32 y)
+#pragma var_order(destPoint, sourceRect, backBufferSurface)
+void AnmManager::CopySurfaceToBackBuffer(i32 surfaceIdx, i32 srcX, i32 srcY, i32 dstX, i32 dstY)
 {
-    if (this->surfacesBis[surfaceIdx] == NULL)
+    if (this->surfaces[surfaceIdx] == NULL)
     {
         return;
     }
 
-    LPDIRECT3DSURFACE8 destSurface;
-    if (g_Supervisor.d3dDevice->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &destSurface) != D3D_OK)
+    LPDIRECT3DSURFACE8 backBufferSurface;
+    if (g_Supervisor.d3dDevice->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &backBufferSurface) != D3D_OK)
     {
         return;
     }
-    if (this->surfaces[surfaceIdx] == NULL)
+    if (this->currentSurfaces[surfaceIdx] == NULL)
     {
         if (g_Supervisor.d3dDevice->CreateRenderTarget(
-                this->surfaceSourceInfo[surfaceIdx].Width, this->surfaceSourceInfo[surfaceIdx].Height,
+                this->surfaceInfo[surfaceIdx].Width, this->surfaceInfo[surfaceIdx].Height,
                 g_Supervisor.presentParameters.BackBufferFormat, D3DMULTISAMPLE_NONE, TRUE,
-                &this->surfaces[surfaceIdx]) != D3D_OK)
+                &this->currentSurfaces[surfaceIdx]) != D3D_OK)
         {
             if (g_Supervisor.d3dDevice->CreateImageSurface(
-                    this->surfaceSourceInfo[surfaceIdx].Width, this->surfaceSourceInfo[surfaceIdx].Height,
-                    g_Supervisor.presentParameters.BackBufferFormat, &this->surfaces[surfaceIdx]) != D3D_OK)
+                    this->surfaceInfo[surfaceIdx].Width, this->surfaceInfo[surfaceIdx].Height,
+                    g_Supervisor.presentParameters.BackBufferFormat, &this->currentSurfaces[surfaceIdx]) != D3D_OK)
             {
-                destSurface->Release();
+                backBufferSurface->Release();
                 return;
             }
         }
-        if (D3DXLoadSurfaceFromSurface(this->surfaces[surfaceIdx], NULL, NULL, this->surfacesBis[surfaceIdx], NULL,
-                                       NULL, D3DX_FILTER_NONE, 0) != D3D_OK)
+        if (D3DXLoadSurfaceFromSurface(this->currentSurfaces[surfaceIdx], NULL, NULL, this->surfaces[surfaceIdx], NULL,
+                                       NULL, D3DX_FILTER_NONE, COLOR_NONE) != D3D_OK)
         {
-            destSurface->Release();
+            backBufferSurface->Release();
             return;
         }
     }
 
     RECT sourceRect;
     POINT destPoint;
-    sourceRect.left = left;
-    sourceRect.top = top;
-    sourceRect.right = this->surfaceSourceInfo[surfaceIdx].Width;
-    sourceRect.bottom = this->surfaceSourceInfo[surfaceIdx].Height;
-    destPoint.x = x;
-    destPoint.y = y;
-    g_Supervisor.d3dDevice->CopyRects(this->surfaces[surfaceIdx], &sourceRect, 1, destSurface, &destPoint);
-    destSurface->Release();
+    sourceRect.left = srcX;
+    sourceRect.top = srcY;
+    sourceRect.right = this->surfaceInfo[surfaceIdx].Width;
+    sourceRect.bottom = this->surfaceInfo[surfaceIdx].Height;
+    destPoint.x = dstX;
+    destPoint.y = dstY;
+    g_Supervisor.d3dDevice->CopyRects(this->currentSurfaces[surfaceIdx], &sourceRect, 1, backBufferSurface, &destPoint);
+    backBufferSurface->Release();
 }
 
-void AnmManager::DrawEndingRect(i32 surfaceIdx, i32 rectX, i32 rectY, i32 rectLeft, i32 rectTop, i32 width, i32 height)
+#pragma var_order(destPoint, sourceRect, backBufferSurface)
+void AnmManager::CopySurfaceToBackBuffer(i32 surfaceIdx, i32 dstX, i32 dstY, i32 srcX, i32 srcY, i32 width, i32 height)
 {
-    if (this->surfacesBis[surfaceIdx] == NULL)
-    {
-        return;
-    }
-
-    LPDIRECT3DSURFACE8 surface;
-    if (g_Supervisor.d3dDevice->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &surface) != D3D_OK)
-    {
-        return;
-    }
-
     if (this->surfaces[surfaceIdx] == NULL)
     {
+        return;
+    }
+
+    LPDIRECT3DSURFACE8 backBufferSurface;
+    if (g_Supervisor.d3dDevice->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &backBufferSurface) != D3D_OK)
+    {
+        return;
+    }
+
+    if (this->currentSurfaces[surfaceIdx] == NULL)
+    {
         if (g_Supervisor.d3dDevice->CreateRenderTarget(
-                this->surfaceSourceInfo[surfaceIdx].Width, this->surfaceSourceInfo[surfaceIdx].Height,
+                this->surfaceInfo[surfaceIdx].Width, this->surfaceInfo[surfaceIdx].Height,
                 g_Supervisor.presentParameters.BackBufferFormat, D3DMULTISAMPLE_NONE, TRUE,
-                &this->surfaces[surfaceIdx]) != D3D_OK)
+                &this->currentSurfaces[surfaceIdx]) != D3D_OK)
         {
             if (g_Supervisor.d3dDevice->CreateImageSurface(
-                    this->surfaceSourceInfo[surfaceIdx].Width, this->surfaceSourceInfo[surfaceIdx].Height,
-                    g_Supervisor.presentParameters.BackBufferFormat, &this->surfaces[surfaceIdx]) != D3D_OK)
+                    this->surfaceInfo[surfaceIdx].Width, this->surfaceInfo[surfaceIdx].Height,
+                    g_Supervisor.presentParameters.BackBufferFormat, &this->currentSurfaces[surfaceIdx]) != D3D_OK)
             {
-                surface->Release();
+                backBufferSurface->Release();
                 return;
             }
         }
-        if (D3DXLoadSurfaceFromSurface(this->surfaces[surfaceIdx], NULL, NULL, this->surfacesBis[surfaceIdx], NULL,
-                                       NULL, D3DX_FILTER_NONE, 0) != D3D_OK)
+        if (D3DXLoadSurfaceFromSurface(this->currentSurfaces[surfaceIdx], NULL, NULL, this->surfaces[surfaceIdx], NULL,
+                                       NULL, D3DX_FILTER_NONE, COLOR_NONE) != D3D_OK)
         {
-            surface->Release();
+            backBufferSurface->Release();
             return;
         }
     }
 
-    RECT rect;
-    POINT point;
-    rect.left = rectLeft;
-    rect.top = rectTop;
-    rect.right = rectLeft + width;
-    rect.bottom = rectTop + height;
-    point.x = rectX;
-    point.y = rectY;
-    g_Supervisor.d3dDevice->CopyRects(this->surfaces[surfaceIdx], &rect, 1, surface, &point);
-    surface->Release();
+    RECT sourceRect;
+    POINT destPoint;
+    sourceRect.left = srcX;
+    sourceRect.top = srcY;
+    sourceRect.right = srcX + width;
+    sourceRect.bottom = srcY + height;
+    destPoint.x = dstX;
+    destPoint.y = dstY;
+    g_Supervisor.d3dDevice->CopyRects(this->currentSurfaces[surfaceIdx], &sourceRect, 1, backBufferSurface, &destPoint);
+    backBufferSurface->Release();
 }
 
-#pragma var_order(rect, destSurface, sourceSurface)
-void AnmManager::TakeScreenshot(i32 textureId, i32 left, i32 top, i32 width, i32 height)
+#pragma var_order(sourceRect, textureSurface, backBufferSurface)
+void AnmManager::CopyBackBufferToTexture(i32 textureId, i32 srcX, i32 srcY, i32 width, i32 height)
 {
     if (this->textures[textureId] == NULL)
     {
         return;
     }
 
-    LPDIRECT3DSURFACE8 sourceSurface;
-    if (g_Supervisor.d3dDevice->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &sourceSurface) != D3D_OK)
+    LPDIRECT3DSURFACE8 backBufferSurface;
+    if (g_Supervisor.d3dDevice->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &backBufferSurface) != D3D_OK)
     {
         return;
     }
 
-    LPDIRECT3DSURFACE8 destSurface;
-    if (this->textures[textureId]->GetSurfaceLevel(0, &destSurface) != D3D_OK)
+    LPDIRECT3DSURFACE8 textureSurface;
+    if (this->textures[textureId]->GetSurfaceLevel(0, &textureSurface) != D3D_OK)
     {
-        sourceSurface->Release();
+        backBufferSurface->Release();
         return;
     }
 
-    RECT rect;
-    rect.left = left;
-    rect.top = top;
-    rect.right = left + width;
-    rect.bottom = top + height;
-    if (D3DXLoadSurfaceFromSurface(destSurface, NULL, NULL, sourceSurface, NULL, &rect, D3DX_DEFAULT, 0) != D3D_OK)
+    RECT sourceRect;
+    sourceRect.left = srcX;
+    sourceRect.top = srcY;
+    sourceRect.right = srcX + width;
+    sourceRect.bottom = srcY + height;
+    if (D3DXLoadSurfaceFromSurface(textureSurface, NULL, NULL, backBufferSurface, NULL, &sourceRect, D3DX_DEFAULT,
+                                   COLOR_NONE) != D3D_OK)
     {
-        destSurface->Release();
-        sourceSurface->Release();
+        textureSurface->Release();
+        backBufferSurface->Release();
         return;
     }
-    destSurface->Release();
-    sourceSurface->Release();
+    textureSurface->Release();
+    backBufferSurface->Release();
 }
 } // namespace th06

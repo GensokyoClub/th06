@@ -1,6 +1,7 @@
 #pragma once
 #include "Chain.hpp"
 #include "ReplayData.hpp"
+#include "ZunResult.hpp"
 
 #include "decomp.hpp"
 
@@ -8,7 +9,13 @@ namespace th06
 {
 #define REPLAY_MAGIC "T6RP"
 
-ZunResult ReplayManager_RegisterChain(BOOL isDemo, const char *replayPath);
+enum ReplayMode
+{
+    REPLAY_RECORDING = 0,
+    REPLAY_PLAYBACK = 1,
+};
+
+ZunResult ReplayManager_RegisterChain(BOOL replayMode, const char *replayPath);
 
 void StopRecordingReplay();
 void SaveReplay(const char *replayPath, const char *replayName);
@@ -23,24 +30,27 @@ struct ReplayManager
     {
     }
 
-    BOOL IsDemo()
+    i32 GetMode()
     {
-        return this->isDemo;
+        return this->replayMode;
     }
 
-    i32 frameId;
+    i32 frameNum;
     ReplayData *replayData;
-    BOOL isDemo;
+    i32 replayMode;
     const char *replayPath;
     unreferenced_fields(0x34);
     u16 unk44;
     alignment_padding(0x2);
-    ReplayDataInput *replayInputs;
-    ReplayDataInput *replayInputStageBookmarks[7];
+    ReplayInputData *replayInputs;
+    ReplayInputData *replayInputStageBookmarks[STAGE_COUNT];
     ChainElem *calcChain;
     ChainElem *drawChain;
-    ChainElem *calcChainDemoHighPrio;
+    ChainElem *calcChainPlaybackSkipDialog;
 };
 ZUN_ASSERT_TYPE(ReplayManager, 0x74, 4);
+
+#define REPLAY_STAGE_DATA_SIZE(mgr, stage)                                                                             \
+    ((sptr)(mgr)->replayInputStageBookmarks[stage] - (sptr)(mgr)->replayData->stageReplayData[stage])
 
 } // namespace th06

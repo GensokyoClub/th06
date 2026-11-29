@@ -312,8 +312,8 @@ ZunResult Stage_AddedCallback(Stage *stage)
 ZunResult Stage_RegisterChain(u32 stage)
 {
     Stage *stg = &g_Stage;
+    ZERO_MEMORY(stg);
 
-    memset(stg, 0, sizeof(Stage));
     stg->stdFile = NULL;
 
     stg->tickCount = 0;
@@ -340,7 +340,7 @@ ZunResult Stage_RegisterChain(u32 stage)
 
 ZunResult Stage_DeletedCallback(Stage *s)
 {
-    g_AnmManager->ReleaseAnm(ANM_FILE_STAGEBG);
+    g_AnmManager->UnloadAnm(ANM_FILE_STAGEBG);
     ZUN_SAFE_FREE(s->quadVms);
     ZUN_SAFE_FREE(s->stdFile);
     return ZUN_SUCCESS;

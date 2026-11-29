@@ -47,12 +47,14 @@ enum ResultScreenMainMenuCursor
 
 #define SPELLS_PER_PAGE 10
 
+#define TOTAL_SPELL_PAGES (CATK_COUNT / SPELLS_PER_PAGE + (CATK_COUNT % SPELLS_PER_PAGE != 0))
+
 struct ResultScreen
 {
     ResultScreen()
     {
-        memset(this, 0, sizeof(ResultScreen));
-        this->cursor = 1;
+        ZERO_MEMORY(this);
+        this->cursor = RESULT_SCREEN_CURSOR_NORMAL;
     }
     ~ResultScreen()
     {
@@ -69,17 +71,17 @@ struct ResultScreen
     u32 DrawFinalStats();
 
     ScoreDat *scoreDat;
-    i32 frameTimer;
-    i32 resultScreenState;
+    i32 stateTimer;
+    i32 state;
     i32 lastResultScreenState;
     i32 cursor;
-    i32 lastBestScoresCursor;
-    i32 previousCursor;
+    i32 savedCursorScores;
+    i32 savedCursorSpellcards;
     i32 replayNumber;
-    i32 selectedCharacter;
-    i32 charUsed;
+    i32 keyboardCursor;
+    i32 character;
     i32 spellPageNum;
-    i32 diffSelected;
+    i32 difficulty;
     i32 cheatCodeStep;
     char replayName[MAX_NAME_LENGTH + 1];
     alignment_padding(0x3);
@@ -212,10 +214,12 @@ ScoreDat *OpenScore(const char *path)
         while (fileLen > 0)
         {
             if (decryptedFilePointer->magic == TH6K_MAGIC)
+            {
                 break;
+            }
 
-            decryptedFilePointer = OFFSET_PTR(Th6k *, decryptedFilePointer, decryptedFilePointer->th6kLen);
-            fileLen = fileLen - decryptedFilePointer->th6kLen;
+            decryptedFilePointer = OFFSET_PTR(Th6k *, decryptedFilePointer, decryptedFilePointer->length);
+            fileLen = fileLen - decryptedFilePointer->length;
         }
         if (fileLen <= 0)
         {
@@ -231,12 +235,11 @@ ScoreDat *OpenScore(const char *path)
 }
 
 #pragma var_order(highScore, remainingSize, scoreData, dataScore, score)
-u32 GetHighScore(ScoreDat *scoreDat, ScoreListNode *node, u32 character, u32 difficulty)
+u32 GetHighScore(ScoreDat *scoreDat, ScoreListNode *node, u32 shottypeId, u32 difficulty)
 {
     u32 score;
     u32 dataScore;
     i32 remainingSize;
-    Hscr *highScore;
 
     ScoreDat *scoreData = scoreDat;
 
@@ -249,13 +252,13 @@ u32 GetHighScore(ScoreDat *scoreDat, ScoreListNode *node, u32 character, u32 dif
     }
 
     remainingSize = scoreData->fileLen;
-    highScore = OFFSET_PTR(Hscr *, scoreData, scoreData->dataOffset);
+    Hscr *highScore = OFFSET_PTR(Hscr *, scoreData, scoreData->dataOffset);
     remainingSize -= scoreData->dataOffset;
 
     while (remainingSize > 0)
     {
         if (highScore->base.magic == HSCR_MAGIC && highScore->base.version == TH6K_VERSION &&
-            highScore->character == character && highScore->difficulty == difficulty)
+            highScore->shottypeId == shottypeId && highScore->difficulty == difficulty)
         {
             if (node != NULL)
             {
@@ -267,11 +270,12 @@ u32 GetHighScore(ScoreDat *scoreDat, ScoreListNode *node, u32 character, u32 dif
             }
         }
 
-        remainingSize -= highScore->base.th6kLen;
-        highScore = OFFSET_PTR(Hscr *, highScore, highScore->base.th6kLen);
+        remainingSize -= highScore->base.length;
+        highScore = OFFSET_PTR(Hscr *, highScore, highScore->base.length);
     }
     if (scoreData->scores->next != NULL)
     {
+        // ZUN_MIN?
         if (scoreData->scores->next->data->score > 1000000)
         {
             dataScore = scoreData->scores->next->data->score;
@@ -289,144 +293,139 @@ u32 GetHighScore(ScoreDat *scoreDat, ScoreListNode *node, u32 character, u32 dif
     return score;
 }
 
-#pragma var_order(parsedCatk, cursor, sd)
+#pragma var_order(curCatk, remainingSize, sd)
 ZunResult ParseCatk(ScoreDat *scoreDat, Catk *outCatk)
 {
-    i32 cursor;
-    Catk *parsedCatk;
-    ScoreDat *sd;
-    sd = scoreDat;
+    ScoreDat *sd = scoreDat;
 
     if (outCatk == NULL)
     {
         return ZUN_ERROR;
     }
 
-    parsedCatk = OFFSET_PTR(Catk *, sd, sd->dataOffset);
-    cursor = sd->fileLen - sd->dataOffset;
-    while (cursor > 0)
+    Catk *curCatk = OFFSET_PTR(Catk *, sd, sd->dataOffset);
+    i32 remainingSize = sd->fileLen - sd->dataOffset;
+
+    while (remainingSize > 0)
     {
-        if (parsedCatk->base.magic == CATK_MAGIC && parsedCatk->base.version == TH6K_VERSION)
+        if (curCatk->base.magic == CATK_MAGIC && curCatk->base.version == TH6K_VERSION)
         {
-            if (parsedCatk->idx >= CATK_COUNT)
+            if (curCatk->idx >= CATK_COUNT)
             {
                 break;
             }
 
-            outCatk[parsedCatk->idx] = *parsedCatk;
+            outCatk[curCatk->idx] = *curCatk;
         }
-        cursor -= parsedCatk->base.th6kLen;
-        parsedCatk = OFFSET_PTR(Catk *, parsedCatk, parsedCatk->base.th6kLen);
+        remainingSize -= curCatk->base.length;
+        curCatk = OFFSET_PTR(Catk *, curCatk, curCatk->base.length);
     }
     return ZUN_SUCCESS;
 }
 
-#pragma var_order(parsedClrd, characterShotType, cursor, difficulty, sd)
+#pragma var_order(curClrd, shottype, remainingSize, difficulty, sd)
 ZunResult ParseClrd(ScoreDat *scoreDat, Clrd *outClrd)
 {
-    i32 cursor;
-    Clrd *parsedClrd;
-    ScoreDat *sd;
-    i32 characterShotType;
+    i32 shottype;
     i32 difficulty;
-    sd = scoreDat;
+
+    ScoreDat *sd = scoreDat;
 
     if (outClrd == NULL)
     {
         return ZUN_ERROR;
     }
 
-    for (characterShotType = 0; characterShotType < SHOTTYPE_COUNT; characterShotType++)
+    for (shottype = 0; shottype < SHOTTYPE_COUNT; shottype++)
     {
-        memset(&outClrd[characterShotType], 0, sizeof(Clrd));
+        ZERO_MEMORY(&outClrd[shottype]);
 
-        outClrd[characterShotType].base.magic = CLRD_MAGIC;
-        outClrd[characterShotType].base.unkLen = sizeof(Clrd);
-        outClrd[characterShotType].base.th6kLen = sizeof(Clrd);
-        outClrd[characterShotType].base.version = TH6K_VERSION;
-        outClrd[characterShotType].characterShotType = characterShotType;
+        outClrd[shottype].base.magic = CLRD_MAGIC;
+        outClrd[shottype].base.unkLen = sizeof(Clrd);
+        outClrd[shottype].base.length = sizeof(Clrd);
+        outClrd[shottype].base.version = TH6K_VERSION;
+        outClrd[shottype].shottypeId = shottype;
 
         for (difficulty = 0; difficulty < CLRD_NUM_DIFFICULTIES; difficulty++)
         {
-            outClrd[characterShotType].stagesClearedWithoutContinues[difficulty] = 1;
-            outClrd[characterShotType].stagesCleared[difficulty] = 1;
+            outClrd[shottype].stagesClearedWithoutContinues[difficulty] = 1;
+            outClrd[shottype].stagesCleared[difficulty] = 1;
         }
     }
 
-    parsedClrd = OFFSET_PTR(Clrd *, sd, sd->dataOffset);
-    cursor = sd->fileLen - sd->dataOffset;
-    while (cursor > 0)
+    Clrd *curClrd = OFFSET_PTR(Clrd *, sd, sd->dataOffset);
+    i32 remainingSize = sd->fileLen - sd->dataOffset;
+
+    while (remainingSize > 0)
     {
-        if (parsedClrd->base.magic == CLRD_MAGIC && parsedClrd->base.version == TH6K_VERSION)
+        if (curClrd->base.magic == CLRD_MAGIC && curClrd->base.version == TH6K_VERSION)
         {
-            if (parsedClrd->characterShotType >= SHOTTYPE_COUNT)
+            if (curClrd->shottypeId >= SHOTTYPE_COUNT)
             {
                 break;
             }
 
-            outClrd[parsedClrd->characterShotType] = *parsedClrd;
+            outClrd[curClrd->shottypeId] = *curClrd;
         }
-        cursor -= parsedClrd->base.th6kLen;
-        parsedClrd = OFFSET_PTR(Clrd *, parsedClrd, parsedClrd->base.th6kLen);
+        remainingSize -= curClrd->base.length;
+        curClrd = OFFSET_PTR(Clrd *, curClrd, curClrd->base.length);
     }
     return ZUN_SUCCESS;
 }
 
-#pragma var_order(pscr, parsedPscr, character, stage, cursor, difficulty, sd)
-ZunResult ParsePscr(ScoreDat *scoreDat, Pscr *outClrd)
+#pragma var_order(pscr, curPscr, shottype, stage, remainingSize, difficulty, sd)
+ZunResult ParsePscr(ScoreDat *scoreDat, Pscr *outPscr)
 {
-    i32 cursor;
-    Pscr *parsedPscr;
-    ScoreDat *sd;
     i32 stage;
-    i32 character;
+    i32 shottype;
     i32 difficulty;
-    sd = scoreDat;
-    Pscr *pscr;
 
-    if (outClrd == NULL)
+    ScoreDat *sd = scoreDat;
+
+    if (outPscr == NULL)
     {
         return ZUN_ERROR;
     }
 
-    for (pscr = outClrd, character = 0; character < SHOTTYPE_COUNT; character++)
+    Pscr *pscr = outPscr;
+    for (shottype = 0; shottype < SHOTTYPE_COUNT; shottype++)
     {
         for (stage = 0; stage < PSCR_NUM_STAGES; stage++)
         {
             for (difficulty = 0; difficulty < PSCR_NUM_DIFFICULTIES; difficulty++, pscr++)
             {
-                memset(pscr, 0, sizeof(Pscr));
+                ZERO_MEMORY(pscr);
 
                 pscr->base.magic = PSCR_MAGIC;
                 pscr->base.unkLen = sizeof(Pscr);
-                pscr->base.th6kLen = sizeof(Pscr);
+                pscr->base.length = sizeof(Pscr);
                 pscr->base.version = TH6K_VERSION;
-                pscr->character = character;
+                pscr->shottypeId = shottype;
                 pscr->difficulty = difficulty;
                 pscr->stage = stage;
             }
         }
     }
 
-    parsedPscr = OFFSET_PTR(Pscr *, sd, sd->dataOffset);
-    cursor = sd->fileLen - sd->dataOffset;
+    Pscr *curPscr = OFFSET_PTR(Pscr *, sd, sd->dataOffset);
+    i32 remainingSize = sd->fileLen - sd->dataOffset;
 
-    while (cursor > 0)
+    while (remainingSize > 0)
     {
-        if (parsedPscr->base.magic == PSCR_MAGIC && parsedPscr->base.version == TH6K_VERSION)
+        if (curPscr->base.magic == PSCR_MAGIC && curPscr->base.version == TH6K_VERSION)
         {
-            pscr = parsedPscr;
-            if (pscr->character >= SHOTTYPE_COUNT || pscr->difficulty >= PSCR_NUM_DIFFICULTIES + 1 ||
+            pscr = curPscr;
+            if (pscr->shottypeId >= SHOTTYPE_COUNT || pscr->difficulty >= PSCR_NUM_DIFFICULTIES + 1 ||
                 pscr->stage >= PSCR_NUM_STAGES + 1)
             {
                 break;
             }
 
-            outClrd[pscr->character * PSCR_NUM_STAGES * SHOTTYPE_COUNT + pscr->stage * PSCR_NUM_DIFFICULTIES +
+            outPscr[pscr->shottypeId * PSCR_NUM_STAGES * SHOTTYPE_COUNT + pscr->stage * PSCR_NUM_DIFFICULTIES +
                     pscr->difficulty] = *pscr;
         }
-        cursor -= parsedPscr->base.th6kLen;
-        parsedPscr = OFFSET_PTR(Pscr *, parsedPscr, parsedPscr->base.th6kLen);
+        remainingSize -= curPscr->base.length;
+        curPscr = OFFSET_PTR(Pscr *, curPscr, curPscr->base.length);
     }
     return ZUN_SUCCESS;
 }
@@ -468,7 +467,7 @@ void WriteScore(ResultScreen *resultScreen)
     sizeOfFile += sizeof(ScoreDat);
     resultScreen->fileHeader.magic = TH6K_MAGIC;
     resultScreen->fileHeader.unkLen = sizeof(Th6k);
-    resultScreen->fileHeader.th6kLen = sizeof(Th6k);
+    resultScreen->fileHeader.length = sizeof(Th6k);
     resultScreen->fileHeader.version = TH6K_VERSION;
 
     memcpy(fileBuffer + sizeOfFile, &resultScreen->fileHeader, sizeof(Th6k));
@@ -484,10 +483,10 @@ void WriteScore(ResultScreen *resultScreen)
             {
                 if (scoreNode->data->base.magic == HSCR_MAGIC)
                 {
-                    scoreNode->data->character = shottype;
+                    scoreNode->data->shottypeId = shottype;
                     scoreNode->data->difficulty = difficulty;
                     scoreNode->data->base.unkLen = sizeof(Hscr);
-                    scoreNode->data->base.th6kLen = sizeof(Hscr);
+                    scoreNode->data->base.length = sizeof(Hscr);
                     scoreNode->data->base.version = TH6K_VERSION;
                     scoreNode->data->base.flag_9 = false;
                     memcpy(fileBuffer + sizeOfFile, scoreNode->data, sizeof(Hscr));
@@ -509,7 +508,7 @@ void WriteScore(ResultScreen *resultScreen)
     {
         clrd->base.magic = CLRD_MAGIC;
         clrd->base.unkLen = sizeof(Clrd);
-        clrd->base.th6kLen = sizeof(Clrd);
+        clrd->base.length = sizeof(Clrd);
         clrd->base.version = TH6K_VERSION;
         memcpy(fileBuffer + sizeOfFile, clrd, sizeof(Clrd));
 
@@ -522,7 +521,7 @@ void WriteScore(ResultScreen *resultScreen)
         {
             catk->idx = difficulty;
             catk->base.unkLen = sizeof(Catk);
-            catk->base.th6kLen = sizeof(Catk);
+            catk->base.length = sizeof(Catk);
             catk->base.version = TH6K_VERSION;
             memcpy(fileBuffer + sizeOfFile, catk, sizeof(Catk));
             sizeOfFile += sizeof(Catk);
@@ -593,7 +592,7 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
 {
     AnmVm *vm;
     i32 i;
-    switch (resultScreen->resultScreenState)
+    switch (resultScreen->state)
     {
     case RESULT_SCREEN_STATE_EXIT:
         g_Supervisor.curState = SUPERVISOR_STATE_MAINMENU;
@@ -601,7 +600,7 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
 
     case RESULT_SCREEN_STATE_INIT:
 
-        if (resultScreen->frameTimer == 0)
+        if (resultScreen->stateTimer == 0)
         {
             vm = &resultScreen->vms[0];
             for (i = 0; i < ARRAY_SIZE_SIGNED(resultScreen->vms); i++, vm++)
@@ -649,13 +648,13 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
             }
         }
 
-        if (resultScreen->frameTimer < 20)
+        if (resultScreen->stateTimer < 20)
         {
             break;
         }
 
-        resultScreen->resultScreenState++;
-        resultScreen->frameTimer = 0;
+        resultScreen->state++;
+        resultScreen->stateTimer = 0;
 
     case RESULT_SCREEN_STATE_CHOOSING_DIFFICULTY:
 
@@ -704,13 +703,13 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
                 {
                     vm->pendingInterrupt = resultScreen->cursor + 3;
                 }
-                resultScreen->diffSelected = resultScreen->cursor;
+                resultScreen->difficulty = resultScreen->cursor;
 
-                resultScreen->resultScreenState = resultScreen->cursor + RESULT_SCREEN_STATE_BEST_SCORES_EASY;
-                resultScreen->lastResultScreenState = resultScreen->resultScreenState;
-                resultScreen->frameTimer = 0;
-                resultScreen->cursor = resultScreen->lastBestScoresCursor;
-                resultScreen->charUsed = -1;
+                resultScreen->state = resultScreen->cursor + RESULT_SCREEN_STATE_BEST_SCORES_EASY;
+                resultScreen->lastResultScreenState = resultScreen->state;
+                resultScreen->stateTimer = 0;
+                resultScreen->cursor = resultScreen->savedCursorScores;
+                resultScreen->character = -1;
                 resultScreen->spellPageNum = -1;
                 break;
 
@@ -719,12 +718,12 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
                 {
                     vm->pendingInterrupt = resultScreen->cursor + 3;
                 }
-                resultScreen->diffSelected = resultScreen->cursor;
-                resultScreen->resultScreenState = RESULT_SCREEN_STATE_SPELLCARDS;
-                resultScreen->lastResultScreenState = resultScreen->resultScreenState;
-                resultScreen->frameTimer = 0;
-                resultScreen->charUsed = -1;
-                resultScreen->cursor = resultScreen->previousCursor;
+                resultScreen->difficulty = resultScreen->cursor;
+                resultScreen->state = RESULT_SCREEN_STATE_SPELLCARDS;
+                resultScreen->lastResultScreenState = resultScreen->state;
+                resultScreen->stateTimer = 0;
+                resultScreen->character = -1;
+                resultScreen->cursor = resultScreen->savedCursorSpellcards;
                 resultScreen->spellPageNum = -1;
                 break;
 
@@ -733,7 +732,7 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
                 {
                     vm->pendingInterrupt = 2;
                 }
-                resultScreen->resultScreenState = RESULT_SCREEN_STATE_EXITING;
+                resultScreen->state = RESULT_SCREEN_STATE_EXITING;
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_CANCEL);
             }
         }
@@ -746,7 +745,7 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
 
     case RESULT_SCREEN_STATE_EXITING:
 
-        if (resultScreen->frameTimer < 60)
+        if (resultScreen->stateTimer < 60)
         {
             break;
         }
@@ -796,12 +795,12 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
             }
             else
             {
-                for (i32 characterShotType = 0; characterShotType < SHOTTYPE_COUNT; characterShotType++)
+                for (i32 shottype = 0; shottype < SHOTTYPE_COUNT; shottype++)
                 {
                     for (i32 difficulty = 0; difficulty < HSCR_NUM_DIFFICULTIES; difficulty++)
                     {
-                        g_GameManager.clrd[characterShotType].stagesClearedWithoutContinues[difficulty] = ALL_CLEARED;
-                        g_GameManager.clrd[characterShotType].stagesCleared[difficulty] = ALL_CLEARED;
+                        g_GameManager.clrd[shottype].stagesClearedWithoutContinues[difficulty] = ALL_CLEARED;
+                        g_GameManager.clrd[shottype].stagesCleared[difficulty] = ALL_CLEARED;
                     }
                 }
                 resultScreen->cheatCodeStep = 0;
@@ -818,48 +817,48 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
     case RESULT_SCREEN_STATE_BEST_SCORES_HARD:
     case RESULT_SCREEN_STATE_BEST_SCORES_LUNATIC:
 
-        if (resultScreen->charUsed != resultScreen->cursor && resultScreen->frameTimer == 20)
+        if (resultScreen->character != resultScreen->cursor && resultScreen->stateTimer == 20)
         {
-            resultScreen->charUsed = resultScreen->cursor;
+            resultScreen->character = resultScreen->cursor;
             g_AnmManager->DrawTextToTextureCenter(&resultScreen->textLineVms[0], COLOR_RGB(COLOR_WHITE),
                                                   COLOR_RGB(COLOR_BLACK),
-                                                  g_CharacterList[SHOTTYPE_ID(resultScreen->charUsed, SHOT_TYPE_A)]);
+                                                  g_CharacterList[SHOTTYPE_ID(resultScreen->character, SHOT_TYPE_A)]);
             g_AnmManager->DrawTextToTextureCenter(&resultScreen->textLineVms[1], COLOR_RGB(COLOR_WHITE),
                                                   COLOR_RGB(COLOR_BLACK),
-                                                  g_CharacterList[SHOTTYPE_ID(resultScreen->charUsed, SHOT_TYPE_B)]);
+                                                  g_CharacterList[SHOTTYPE_ID(resultScreen->character, SHOT_TYPE_B)]);
         }
-        if (resultScreen->frameTimer < 30)
+        if (resultScreen->stateTimer < 30)
         {
             break;
         }
         if (MoveResultCursorHorizontally(resultScreen, 2))
         {
-            resultScreen->frameTimer = 0;
+            resultScreen->stateTimer = 0;
             vm = &resultScreen->vms[0];
             for (i = 0; i < ARRAY_SIZE_SIGNED(resultScreen->vms); i++, vm++)
             {
-                vm->pendingInterrupt = resultScreen->diffSelected + 3;
+                vm->pendingInterrupt = resultScreen->difficulty + 3;
             }
         }
         if (WAS_PRESSED(TH_BUTTON_RETURNMENU))
         {
             g_SoundPlayer.PlaySoundId(SOUND_MENU_CANCEL);
-            resultScreen->resultScreenState = RESULT_SCREEN_STATE_INIT;
-            resultScreen->frameTimer = 1;
+            resultScreen->state = RESULT_SCREEN_STATE_INIT;
+            resultScreen->stateTimer = 1;
             vm = &resultScreen->vms[0];
             for (i = 0; i < ARRAY_SIZE_SIGNED(resultScreen->vms); i++, vm++)
             {
                 vm->pendingInterrupt = 1;
             }
-            resultScreen->lastBestScoresCursor = resultScreen->cursor;
-            resultScreen->cursor = resultScreen->diffSelected;
+            resultScreen->savedCursorScores = resultScreen->cursor;
+            resultScreen->cursor = resultScreen->difficulty;
         }
 
         break;
 
     case RESULT_SCREEN_STATE_SPELLCARDS:
 
-        if (resultScreen->spellPageNum != resultScreen->cursor && resultScreen->frameTimer == 20)
+        if (resultScreen->spellPageNum != resultScreen->cursor && resultScreen->stateTimer == 20)
         {
             resultScreen->spellPageNum = resultScreen->cursor;
             for (i = resultScreen->spellPageNum * SPELLS_PER_PAGE;
@@ -883,32 +882,31 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
                 }
             }
         }
-        if (resultScreen->frameTimer < 30)
+        if (resultScreen->stateTimer < 30)
         {
             break;
         }
-        // TODO: Derive 7 from CATK_COUNT
-        if (MoveResultCursorHorizontally(resultScreen, 7))
+        if (MoveResultCursorHorizontally(resultScreen, TOTAL_SPELL_PAGES))
         {
-            resultScreen->frameTimer = 0;
+            resultScreen->stateTimer = 0;
             vm = &resultScreen->vms[0];
             for (i = 0; i < ARRAY_SIZE_SIGNED(resultScreen->vms); i++, vm++)
             {
-                vm->pendingInterrupt = resultScreen->diffSelected + 3;
+                vm->pendingInterrupt = resultScreen->difficulty + 3;
             }
         }
         if (WAS_PRESSED(TH_BUTTON_RETURNMENU))
         {
             g_SoundPlayer.PlaySoundId(SOUND_MENU_CANCEL);
-            resultScreen->resultScreenState = RESULT_SCREEN_STATE_INIT;
-            resultScreen->frameTimer = 1;
+            resultScreen->state = RESULT_SCREEN_STATE_INIT;
+            resultScreen->stateTimer = 1;
             vm = &resultScreen->vms[0];
             for (i = 0; i < ARRAY_SIZE_SIGNED(resultScreen->vms); i++, vm++)
             {
                 vm->pendingInterrupt = 1;
             }
-            resultScreen->previousCursor = resultScreen->cursor;
-            resultScreen->cursor = resultScreen->diffSelected;
+            resultScreen->savedCursorSpellcards = resultScreen->cursor;
+            resultScreen->cursor = resultScreen->difficulty;
         }
         break;
 
@@ -935,7 +933,7 @@ static ChainCallbackResult ResultScreen_OnUpdate(ResultScreen *resultScreen)
     {
         g_AnmManager->RunAnm(vm);
     }
-    resultScreen->frameTimer++;
+    resultScreen->stateTimer++;
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
 
@@ -945,20 +943,20 @@ i32 ResultScreen::HandleResultKeyboard()
     i32 i;
     AnmVm *vm;
 
-    if (this->frameTimer == 0)
+    if (this->stateTimer == 0)
     {
-        this->charUsed = g_GameManager.character;
-        this->diffSelected = g_GameManager.difficulty;
+        this->character = g_GameManager.character;
+        this->difficulty = g_GameManager.difficulty;
 
         vm = &this->vms[0];
         for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
         {
-            vm->pendingInterrupt = this->diffSelected + 3;
+            vm->pendingInterrupt = this->difficulty + 3;
         }
 
         g_AnmManager->DrawTextToTextureCenter(&this->textLineVms[SHOT_TYPE_A], COLOR_RGB(COLOR_WHITE),
                                               COLOR_RGB(COLOR_BLACK),
-                                              g_CharacterList[SHOTTYPE_ID(this->charUsed, SHOT_TYPE_A)]);
+                                              g_CharacterList[SHOTTYPE_ID(this->character, SHOT_TYPE_A)]);
         if (g_GameManager.shotType != SHOT_TYPE_A)
         {
             this->textLineVms[0].color = COLOR_TRANSPARENT_WHITE;
@@ -966,14 +964,14 @@ i32 ResultScreen::HandleResultKeyboard()
 
         g_AnmManager->DrawTextToTextureCenter(&this->textLineVms[SHOT_TYPE_B], COLOR_RGB(COLOR_WHITE),
                                               COLOR_RGB(COLOR_BLACK),
-                                              g_CharacterList[SHOTTYPE_ID(this->charUsed, SHOT_TYPE_B)]);
+                                              g_CharacterList[SHOTTYPE_ID(this->character, SHOT_TYPE_B)]);
         if (g_GameManager.shotType != SHOT_TYPE_B)
         {
             this->textLineVms[1].color = COLOR_TRANSPARENT_WHITE;
         }
 
-        this->hscr.character = SHOTTYPE_ID(this->charUsed, g_GameManager.shotType);
-        this->hscr.difficulty = this->diffSelected;
+        this->hscr.shottypeId = SHOTTYPE_ID(this->character, g_GameManager.shotType);
+        this->hscr.difficulty = this->difficulty;
         this->hscr.score = g_GameManager.score;
         this->hscr.base.version = TH6K_VERSION;
         this->hscr.base.magic = *(i32 *)"HSCR";
@@ -990,28 +988,28 @@ i32 ResultScreen::HandleResultKeyboard()
         this->hscr.base.flag_9 = true;
         strcpy(this->hscr.name, "        ");
 
-        if (this->LinkScoreEx(&this->hscr, this->diffSelected, SHOTTYPE_ID(this->charUsed, g_GameManager.shotType)) >=
+        if (this->LinkScoreEx(&this->hscr, this->difficulty, SHOTTYPE_ID(this->character, g_GameManager.shotType)) >=
             HSCR_NUM_SCORES_SLOTS)
             goto RETURN_TO_STATS_SCREEN_WITHOUT_SOUND;
 
         this->cursor = 0;
         strcpy(this->replayName, "");
     }
-    if (this->frameTimer < 30)
+    if (this->stateTimer < 30)
     {
         return 0;
     }
     if (WAS_PRESSED_REPEATING(TH_BUTTON_UP))
     {
     up_press_skip_spaces:
-        this->selectedCharacter -= RESULT_KEYBOARD_COLUMNS;
+        this->keyboardCursor -= RESULT_KEYBOARD_COLUMNS;
 
-        if (this->selectedCharacter < 0)
+        if (this->keyboardCursor < 0)
         {
-            this->selectedCharacter += RESULT_KEYBOARD_CHARACTERS;
+            this->keyboardCursor += RESULT_KEYBOARD_CHARACTERS;
         }
 
-        if (g_AlphabetList[this->selectedCharacter] == ' ')
+        if (g_AlphabetList[this->keyboardCursor] == ' ')
         {
             goto up_press_skip_spaces;
         }
@@ -1020,14 +1018,14 @@ i32 ResultScreen::HandleResultKeyboard()
     if (WAS_PRESSED_REPEATING(TH_BUTTON_DOWN))
     {
     down_press_skip_spaces:
-        this->selectedCharacter += RESULT_KEYBOARD_COLUMNS;
+        this->keyboardCursor += RESULT_KEYBOARD_COLUMNS;
 
-        if (this->selectedCharacter >= RESULT_KEYBOARD_CHARACTERS)
+        if (this->keyboardCursor >= RESULT_KEYBOARD_CHARACTERS)
         {
-            this->selectedCharacter -= RESULT_KEYBOARD_CHARACTERS;
+            this->keyboardCursor -= RESULT_KEYBOARD_CHARACTERS;
         }
 
-        if (g_AlphabetList[this->selectedCharacter] == ' ')
+        if (g_AlphabetList[this->keyboardCursor] == ' ')
         {
             goto down_press_skip_spaces;
         }
@@ -1036,19 +1034,19 @@ i32 ResultScreen::HandleResultKeyboard()
     if (WAS_PRESSED_REPEATING(TH_BUTTON_LEFT))
     {
     left_press_skip_spaces:
-        this->selectedCharacter--;
+        this->keyboardCursor--;
 
-        if (this->selectedCharacter % RESULT_KEYBOARD_COLUMNS == RESULT_KEYBOARD_COLUMNS - 1)
+        if (this->keyboardCursor % RESULT_KEYBOARD_COLUMNS == RESULT_KEYBOARD_COLUMNS - 1)
         {
-            this->selectedCharacter += RESULT_KEYBOARD_COLUMNS;
+            this->keyboardCursor += RESULT_KEYBOARD_COLUMNS;
         }
 
-        if (this->selectedCharacter < 0)
+        if (this->keyboardCursor < 0)
         {
-            this->selectedCharacter = RESULT_KEYBOARD_COLUMNS - 1;
+            this->keyboardCursor = RESULT_KEYBOARD_COLUMNS - 1;
         }
 
-        if (g_AlphabetList[this->selectedCharacter] == ' ')
+        if (g_AlphabetList[this->keyboardCursor] == ' ')
         {
             goto left_press_skip_spaces;
         }
@@ -1057,14 +1055,14 @@ i32 ResultScreen::HandleResultKeyboard()
     if (WAS_PRESSED_REPEATING(TH_BUTTON_RIGHT))
     {
     right_press_skip_spaces:
-        this->selectedCharacter++;
+        this->keyboardCursor++;
 
-        if (!(this->selectedCharacter % RESULT_KEYBOARD_COLUMNS))
+        if (!(this->keyboardCursor % RESULT_KEYBOARD_COLUMNS))
         {
-            this->selectedCharacter -= RESULT_KEYBOARD_COLUMNS;
+            this->keyboardCursor -= RESULT_KEYBOARD_COLUMNS;
         }
 
-        if (g_AlphabetList[this->selectedCharacter] == ' ')
+        if (g_AlphabetList[this->keyboardCursor] == ' ')
         {
             goto right_press_skip_spaces;
         }
@@ -1074,11 +1072,11 @@ i32 ResultScreen::HandleResultKeyboard()
     {
         i32 replayNameIdx = GET_NAME_CURSOR(this);
 
-        if (this->selectedCharacter < RESULT_KEYBOARD_SPACE)
+        if (this->keyboardCursor < RESULT_KEYBOARD_SPACE)
         {
-            this->hscr.name[replayNameIdx] = g_AlphabetList[this->selectedCharacter];
+            this->hscr.name[replayNameIdx] = g_AlphabetList[this->keyboardCursor];
         }
-        else if (this->selectedCharacter == RESULT_KEYBOARD_SPACE)
+        else if (this->keyboardCursor == RESULT_KEYBOARD_SPACE)
         {
             this->hscr.name[replayNameIdx] = ' ';
         }
@@ -1092,7 +1090,7 @@ i32 ResultScreen::HandleResultKeyboard()
             this->cursor++;
             if (this->cursor == MAX_NAME_LENGTH)
             {
-                this->selectedCharacter = RESULT_KEYBOARD_END;
+                this->keyboardCursor = RESULT_KEYBOARD_END;
             }
         }
         g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
@@ -1116,8 +1114,8 @@ i32 ResultScreen::HandleResultKeyboard()
 
     RETURN_TO_STATS_SCREEN_WITHOUT_SOUND:
 
-        this->resultScreenState = RESULT_SCREEN_STATE_STATS_SCREEN;
-        this->frameTimer = 0;
+        this->state = RESULT_SCREEN_STATE_STATS_SCREEN;
+        this->stateTimer = 0;
 
         vm = &this->vms[0];
         for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
@@ -1136,10 +1134,10 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
     i32 i;
     i32 saveInterrupt;
 
-    switch (this->resultScreenState)
+    switch (this->state)
     {
     case RESULT_SCREEN_STATE_SAVE_REPLAY_QUESTION:
-        if (this->frameTimer == 60)
+        if (this->stateTimer == 60)
         {
             if (g_GameManager.continuesUsed != 0)
             {
@@ -1160,7 +1158,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
             }
             if (saveInterrupt != 9)
             {
-                this->resultScreenState = RESULT_SCREEN_STATE_CANT_SAVE_REPLAY;
+                this->state = RESULT_SCREEN_STATE_CANT_SAVE_REPLAY;
             }
             this->cursor = 0;
         }
@@ -1175,7 +1173,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
             vm[0].color = COLOR_COMBINE_ALPHA(COLOR_ASHEN_GREY, vm[0].color);
             vm[1].color = COLOR_COMBINE_ALPHA(COLOR_PASTEL_RED, vm[1].color);
         }
-        if (this->frameTimer < 80)
+        if (this->stateTimer < 80)
         {
             return 0;
         }
@@ -1191,7 +1189,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
             GO_TO_CHOOSE_REPLAY_FILE:
 
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
-                this->resultScreenState = RESULT_SCREEN_STATE_CHOOSING_REPLAY_FILE;
+                this->state = RESULT_SCREEN_STATE_CHOOSING_REPLAY_FILE;
 
                 vm = &this->vms[0];
                 for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
@@ -1199,15 +1197,15 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
                     vm->pendingInterrupt = 10;
                 }
 
-                this->frameTimer = 0;
+                this->stateTimer = 0;
                 goto CHOOSE_REPLAY_FILE;
             }
 
         EXIT_WITH_SOUND:
 
-            this->frameTimer = 0;
+            this->stateTimer = 0;
             g_SoundPlayer.PlaySoundId(SOUND_MENU_CANCEL);
-            this->resultScreenState = RESULT_SCREEN_STATE_EXITING;
+            this->state = RESULT_SCREEN_STATE_EXITING;
             vm = &this->vms[0];
             for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
             {
@@ -1217,16 +1215,16 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
         break;
     case RESULT_SCREEN_STATE_CANT_SAVE_REPLAY:
 
-        if (this->frameTimer < 20)
+        if (this->stateTimer < 20)
         {
             return 0;
         }
 
         if (WAS_PRESSED(TH_BUTTON_SELECTMENU) || WAS_PRESSED(TH_BUTTON_RETURNMENU))
         {
-            this->frameTimer = 0;
+            this->stateTimer = 0;
             g_SoundPlayer.PlaySoundId(SOUND_MENU_CANCEL);
-            this->resultScreenState = RESULT_SCREEN_STATE_EXITING;
+            this->state = RESULT_SCREEN_STATE_EXITING;
             vm = &this->vms[0];
             for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
             {
@@ -1239,7 +1237,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
 
     CHOOSE_REPLAY_FILE:
 
-        if (this->frameTimer == 0)
+        if (this->stateTimer == 0)
         {
             _mkdir("replay");
 #if BUILT_SINCE(100)
@@ -1273,7 +1271,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
             }
         }
 
-        if (this->frameTimer < 20)
+        if (this->stateTimer < 20)
         {
             return 0;
         }
@@ -1284,7 +1282,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
         {
             g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
             this->replayNumber = this->cursor;
-            this->frameTimer = 0;
+            this->stateTimer = 0;
             _strdate(this->defaultReplay.date);
             this->defaultReplay.score = g_GameManager.score;
             if (*(u32 *)this->replays[this->cursor].magic != *(u32 *)REPLAY_MAGIC ||
@@ -1297,7 +1295,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
                 }
                 vm = &this->vms[this->replayNumber + 22];
                 vm->pendingInterrupt = 14;
-                this->resultScreenState = RESULT_SCREEN_STATE_WRITING_REPLAY_NAME;
+                this->state = RESULT_SCREEN_STATE_WRITING_REPLAY_NAME;
             }
             else
             {
@@ -1308,39 +1306,39 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
                 }
                 vm = &this->vms[this->replayNumber + 22];
                 vm->pendingInterrupt = 14;
-                this->resultScreenState = RESULT_SCREEN_STATE_OVERWRITE_REPLAY_FILE;
+                this->state = RESULT_SCREEN_STATE_OVERWRITE_REPLAY_FILE;
             }
             this->cursor = 0;
-            this->selectedCharacter = 0;
+            this->keyboardCursor = 0;
         }
         if (WAS_PRESSED(TH_BUTTON_RETURNMENU))
         {
             g_SoundPlayer.PlaySoundId(SOUND_MENU_CANCEL);
-            this->resultScreenState = RESULT_SCREEN_STATE_SAVE_REPLAY_QUESTION;
+            this->state = RESULT_SCREEN_STATE_SAVE_REPLAY_QUESTION;
             vm = &this->vms[0];
             for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
             {
                 vm->pendingInterrupt = 2;
             }
-            this->frameTimer = 0;
+            this->stateTimer = 0;
         }
         break;
     case RESULT_SCREEN_STATE_WRITING_REPLAY_NAME:
-        if (this->frameTimer < 30)
+        if (this->stateTimer < 30)
         {
             return 0;
         }
         if (WAS_PRESSED_REPEATING(TH_BUTTON_UP))
         {
         up_press_skip_spaces:
-            this->selectedCharacter -= RESULT_KEYBOARD_COLUMNS;
+            this->keyboardCursor -= RESULT_KEYBOARD_COLUMNS;
 
-            if (this->selectedCharacter < 0)
+            if (this->keyboardCursor < 0)
             {
-                this->selectedCharacter += RESULT_KEYBOARD_CHARACTERS;
+                this->keyboardCursor += RESULT_KEYBOARD_CHARACTERS;
             }
 
-            if (g_AlphabetList[this->selectedCharacter] == ' ')
+            if (g_AlphabetList[this->keyboardCursor] == ' ')
             {
                 goto up_press_skip_spaces;
             }
@@ -1349,14 +1347,14 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
         if (WAS_PRESSED_REPEATING(TH_BUTTON_DOWN))
         {
         down_press_skip_spaces:
-            this->selectedCharacter += RESULT_KEYBOARD_COLUMNS;
+            this->keyboardCursor += RESULT_KEYBOARD_COLUMNS;
 
-            if (this->selectedCharacter >= RESULT_KEYBOARD_CHARACTERS)
+            if (this->keyboardCursor >= RESULT_KEYBOARD_CHARACTERS)
             {
-                this->selectedCharacter -= RESULT_KEYBOARD_CHARACTERS;
+                this->keyboardCursor -= RESULT_KEYBOARD_CHARACTERS;
             }
 
-            if (g_AlphabetList[this->selectedCharacter] == ' ')
+            if (g_AlphabetList[this->keyboardCursor] == ' ')
             {
                 goto down_press_skip_spaces;
             }
@@ -1365,19 +1363,19 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
         if (WAS_PRESSED_REPEATING(TH_BUTTON_LEFT))
         {
         left_press_skip_spaces:
-            this->selectedCharacter--;
+            this->keyboardCursor--;
 
-            if (this->selectedCharacter % RESULT_KEYBOARD_COLUMNS == RESULT_KEYBOARD_COLUMNS - 1)
+            if (this->keyboardCursor % RESULT_KEYBOARD_COLUMNS == RESULT_KEYBOARD_COLUMNS - 1)
             {
-                this->selectedCharacter += RESULT_KEYBOARD_COLUMNS;
+                this->keyboardCursor += RESULT_KEYBOARD_COLUMNS;
             }
 
-            if (this->selectedCharacter < 0)
+            if (this->keyboardCursor < 0)
             {
-                this->selectedCharacter = RESULT_KEYBOARD_COLUMNS - 1;
+                this->keyboardCursor = RESULT_KEYBOARD_COLUMNS - 1;
             }
 
-            if (g_AlphabetList[this->selectedCharacter] == ' ')
+            if (g_AlphabetList[this->keyboardCursor] == ' ')
             {
                 goto left_press_skip_spaces;
             }
@@ -1386,14 +1384,14 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
         if (WAS_PRESSED_REPEATING(TH_BUTTON_RIGHT))
         {
         right_press_skip_spaces:
-            this->selectedCharacter++;
+            this->keyboardCursor++;
 
-            if (this->selectedCharacter % RESULT_KEYBOARD_COLUMNS == 0)
+            if (this->keyboardCursor % RESULT_KEYBOARD_COLUMNS == 0)
             {
-                this->selectedCharacter -= RESULT_KEYBOARD_COLUMNS;
+                this->keyboardCursor -= RESULT_KEYBOARD_COLUMNS;
             }
 
-            if (g_AlphabetList[this->selectedCharacter] == ' ')
+            if (g_AlphabetList[this->keyboardCursor] == ' ')
             {
                 goto right_press_skip_spaces;
             }
@@ -1403,11 +1401,11 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
         {
             i32 replayNameCharacter = GET_NAME_CURSOR(this);
 
-            if (this->selectedCharacter < RESULT_KEYBOARD_SPACE)
+            if (this->keyboardCursor < RESULT_KEYBOARD_SPACE)
             {
-                this->replayName[replayNameCharacter] = g_AlphabetList[this->selectedCharacter];
+                this->replayName[replayNameCharacter] = g_AlphabetList[this->keyboardCursor];
             }
-            else if (this->selectedCharacter == RESULT_KEYBOARD_SPACE)
+            else if (this->keyboardCursor == RESULT_KEYBOARD_SPACE)
             {
                 this->replayName[replayNameCharacter] = ' ';
             }
@@ -1416,8 +1414,8 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
                 char replayPath[64];
                 sprintf(replayPath, "./replay/th6_%.2d.rpy", this->replayNumber + 1);
                 SaveReplay(replayPath, this->replayName);
-                this->frameTimer = 0;
-                this->resultScreenState = RESULT_SCREEN_STATE_EXITING;
+                this->stateTimer = 0;
+                this->state = RESULT_SCREEN_STATE_EXITING;
                 vm = &this->vms[0];
                 for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
                 {
@@ -1428,7 +1426,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
             {
                 if (++this->cursor == MAX_NAME_LENGTH)
                 {
-                    this->selectedCharacter = RESULT_KEYBOARD_END;
+                    this->keyboardCursor = RESULT_KEYBOARD_END;
                 }
             }
             g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
@@ -1464,7 +1462,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
             vm[1].color = COLOR_COMBINE_ALPHA(COLOR_PASTEL_RED, vm[1].color);
         }
 
-        if (this->frameTimer < 20)
+        if (this->stateTimer < 20)
         {
             return 0;
         }
@@ -1477,7 +1475,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
 
         if (WAS_PRESSED(TH_BUTTON_SELECTMENU))
         {
-            this->frameTimer = 0;
+            this->stateTimer = 0;
             if (this->cursor == 0)
             {
                 vm = &this->vms[0];
@@ -1487,7 +1485,7 @@ i32 ResultScreen::HandleReplaySaveKeyboard()
                 }
                 vm = &this->vms[this->replayNumber + 22];
                 vm->pendingInterrupt = 14;
-                this->resultScreenState = RESULT_SCREEN_STATE_WRITING_REPLAY_NAME;
+                this->state = RESULT_SCREEN_STATE_WRITING_REPLAY_NAME;
                 break;
             }
             goto GO_TO_CHOOSE_REPLAY_FILE;
@@ -1543,28 +1541,28 @@ ZunResult ResultScreen::CheckConfirmButton()
 {
     AnmVm *vm;
 
-    switch (this->resultScreenState)
+    switch (this->state)
     {
     case RESULT_SCREEN_STATE_STATS_SCREEN:
-        if (this->frameTimer <= 30)
+        if (this->stateTimer <= 30)
         {
             vm = &this->vms[37];
             vm->pendingInterrupt = 16;
         }
-        if (this->frameTimer >= 90 && WAS_PRESSED(TH_BUTTON_SELECTMENU))
+        if (this->stateTimer >= 90 && WAS_PRESSED(TH_BUTTON_SELECTMENU))
         {
             vm = &this->vms[37];
             vm->pendingInterrupt = 2;
-            this->frameTimer = 0;
-            this->resultScreenState = RESULT_SCREEN_STATE_STATS_TO_SAVE_TRANSITION;
+            this->stateTimer = 0;
+            this->state = RESULT_SCREEN_STATE_STATS_TO_SAVE_TRANSITION;
         }
         break;
 
     case RESULT_SCREEN_STATE_STATS_TO_SAVE_TRANSITION:
-        if (this->frameTimer >= 30)
+        if (this->stateTimer >= 30)
         {
-            this->frameTimer = 59;
-            this->resultScreenState = RESULT_SCREEN_STATE_SAVE_REPLAY_QUESTION;
+            this->stateTimer = 59;
+            this->state = RESULT_SCREEN_STATE_SAVE_REPLAY_QUESTION;
         }
         break;
     }
@@ -1592,7 +1590,7 @@ u32 ResultScreen::DrawFinalStats()
     AnmVm *vm;
     f32 slowdownRate;
 
-    switch (this->resultScreenState)
+    switch (this->state)
     {
     case RESULT_SCREEN_STATE_STATS_SCREEN:
     case RESULT_SCREEN_STATE_STATS_TO_SAVE_TRANSITION:
@@ -1665,7 +1663,7 @@ u32 ResultScreen::DrawFinalStats()
 
         rating += g_GameManager.spellcardsCaptured * g_SpellcardsWeightsList[g_GameManager.difficulty];
 
-        slowdownRate = (g_Supervisor.unk1b4 / g_Supervisor.unk1b8 - 0.5f) * 2;
+        slowdownRate = (g_Supervisor.effectiveTotalFrameTime / g_Supervisor.targetTotalFrameTime - 0.5f) * 2;
 
         if (slowdownRate < 0.0f)
         {
@@ -1773,12 +1771,12 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
             pos[1] += 18.0f;
 
             ShootScoreListNodeA =
-                resultScreen->scores[resultScreen->diffSelected][SHOTTYPE_ID(resultScreen->charUsed, SHOT_TYPE_A)].next;
+                resultScreen->scores[resultScreen->difficulty][SHOTTYPE_ID(resultScreen->character, SHOT_TYPE_A)].next;
             ShootScoreListNodeB =
-                resultScreen->scores[resultScreen->diffSelected][SHOTTYPE_ID(resultScreen->charUsed, SHOT_TYPE_B)].next;
+                resultScreen->scores[resultScreen->difficulty][SHOTTYPE_ID(resultScreen->character, SHOT_TYPE_B)].next;
             for (i = 0; i < HSCR_NUM_SCORES_SLOTS; i++)
             {
-                if (resultScreen->resultScreenState == RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME)
+                if (resultScreen->state == RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME)
                 {
                     if (g_GameManager.shotType == SHOT_TYPE_A)
                     {
@@ -1816,7 +1814,7 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
                     g_AsciiManager.AddFormatText(&pos, "%8s %9d(%d)", ShootScoreListNodeA->data->name,
                                                  ShootScoreListNodeA->data->score, ShootScoreListNodeA->data->stage);
                 }
-                else if (ShootScoreListNodeA->data->stage == 7)
+                else if (ShootScoreListNodeA->data->stage == ExtraStage)
                 {
                     g_AsciiManager.AddFormatText(&pos, "%8s %9d(1)", ShootScoreListNodeA->data->name,
                                                  ShootScoreListNodeA->data->score);
@@ -1827,7 +1825,7 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
                                                  ShootScoreListNodeA->data->score);
                 }
                 pos[0] += 300.0f;
-                if (resultScreen->resultScreenState == RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME)
+                if (resultScreen->state == RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME)
                 {
                     if (g_GameManager.shotType == SHOT_TYPE_B)
                     {
@@ -1861,7 +1859,7 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
                     g_AsciiManager.AddFormatText(&pos, "%8s %9d(%d)", ShootScoreListNodeB->data->name,
                                                  ShootScoreListNodeB->data->score, ShootScoreListNodeB->data->stage);
                 }
-                else if (ShootScoreListNodeB->data->stage == 7)
+                else if (ShootScoreListNodeB->data->stage == ExtraStage)
                 {
                     g_AsciiManager.AddFormatText(&pos, "%8s %9d(1)", ShootScoreListNodeB->data->name,
                                                  ShootScoreListNodeB->data->score);
@@ -1918,8 +1916,8 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
             }
         }
     }
-    if (resultScreen->resultScreenState == RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME ||
-        resultScreen->resultScreenState == RESULT_SCREEN_STATE_WRITING_REPLAY_NAME)
+    if (resultScreen->state == RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME ||
+        resultScreen->state == RESULT_SCREEN_STATE_WRITING_REPLAY_NAME)
     {
         pos = D3DXVECTOR3(160.0f, 356.0f, 0.0f);
 
@@ -1930,16 +1928,16 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
             {
                 f32 charPosY = 0.0f;
                 f32 charPosX = 0.0f;
-                if (resultScreen->selectedCharacter == i * RESULT_KEYBOARD_COLUMNS + column)
+                if (resultScreen->keyboardCursor == i * RESULT_KEYBOARD_COLUMNS + column)
                 {
                     g_AsciiManager.SetColor(COLOR_PASTEL_YELLOW);
-                    if (resultScreen->frameTimer % 64 < 32)
+                    if (resultScreen->stateTimer % 64 < 32)
                     {
-                        charPosY = 1.2f + 0.8f * (resultScreen->frameTimer % 32) / 32.0f;
+                        charPosY = 1.2f + 0.8f * (resultScreen->stateTimer % 32) / 32.0f;
                     }
                     else
                     {
-                        charPosY = 2.0f - 0.8f * (resultScreen->frameTimer % 32) / 32.0f;
+                        charPosY = 2.0f - 0.8f * (resultScreen->stateTimer % 32) / 32.0f;
                     }
                     g_AsciiManager.SetScale(charPosY, charPosY);
                     charPosY = -(charPosY - 1.0f) * 8.0f;
@@ -1978,8 +1976,8 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
         }
     }
     g_AsciiManager.SetScale(1.0f, 1.0f);
-    if (resultScreen->resultScreenState >= RESULT_SCREEN_STATE_SAVE_REPLAY_QUESTION &&
-        resultScreen->resultScreenState <= RESULT_SCREEN_STATE_OVERWRITE_REPLAY_FILE)
+    if (resultScreen->state >= RESULT_SCREEN_STATE_SAVE_REPLAY_QUESTION &&
+        resultScreen->state <= RESULT_SCREEN_STATE_OVERWRITE_REPLAY_FILE)
     {
         vm = &resultScreen->vms[15];
         for (i = 0; i < 6; i++, vm++)
@@ -2002,7 +2000,7 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
             {
                 g_AsciiManager.SetColor(COLOR_GREY);
             }
-            if (resultScreen->resultScreenState == RESULT_SCREEN_STATE_WRITING_REPLAY_NAME)
+            if (resultScreen->state == RESULT_SCREEN_STATE_WRITING_REPLAY_NAME)
             {
                 g_AsciiManager.AddFormatText(
                     &pos, "No.%.2d %8s %8s %7s %9d", i + 1, resultScreen->replayName, resultScreen->defaultReplay.date,
@@ -2025,7 +2023,7 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
             {
                 g_AsciiManager.AddFormatText(&pos, "No.%.2d %8s %8s %7s %9d", i + 1, resultScreen->replays[i].name,
                                              resultScreen->replays[i].date,
-                                             g_ShortCharacterList2[resultScreen->replays[i].shottypeChara],
+                                             g_ShortCharacterList2[resultScreen->replays[i].shottypeId],
                                              resultScreen->replays[i].score);
             }
         }
@@ -2043,7 +2041,7 @@ static ZunResult ResultScreen_AddedCallback(ResultScreen *resultScreen)
     AnmVm *vm;
     i32 i;
 
-    if (resultScreen->resultScreenState != RESULT_SCREEN_STATE_EXIT)
+    if (resultScreen->state != RESULT_SCREEN_STATE_EXIT)
     {
         if (g_AnmManager->LoadSurface(0, "data/result/result.jpg") != ZUN_SUCCESS)
         {
@@ -2105,7 +2103,7 @@ static ZunResult ResultScreen_AddedCallback(ResultScreen *resultScreen)
                 resultScreen->defaultScore[i][shottype][slot].difficulty = i;
                 resultScreen->defaultScore[i][shottype][slot].base.version = TH6K_VERSION;
                 resultScreen->defaultScore[i][shottype][slot].base.unkLen = sizeof(Hscr);
-                resultScreen->defaultScore[i][shottype][slot].base.th6kLen = sizeof(Hscr);
+                resultScreen->defaultScore[i][shottype][slot].base.length = sizeof(Hscr);
                 resultScreen->defaultScore[i][shottype][slot].stage = 1;
                 resultScreen->defaultScore[i][shottype][slot].base.flag_9 = false;
 
@@ -2116,7 +2114,7 @@ static ZunResult ResultScreen_AddedCallback(ResultScreen *resultScreen)
         }
     }
 
-    resultScreen->lastBestScoresCursor = 0;
+    resultScreen->savedCursorScores = 0;
     resultScreen->scoreDat = OpenScore("score.dat");
 
     for (i = 0; i < HSCR_NUM_DIFFICULTIES; i++)
@@ -2127,15 +2125,15 @@ static ZunResult ResultScreen_AddedCallback(ResultScreen *resultScreen)
         }
     }
 
-    if (resultScreen->resultScreenState != RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME &&
-        resultScreen->resultScreenState != RESULT_SCREEN_STATE_EXIT)
+    if (resultScreen->state != RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME &&
+        resultScreen->state != RESULT_SCREEN_STATE_EXIT)
     {
         ParseCatk(resultScreen->scoreDat, g_GameManager.catk);
         ParseClrd(resultScreen->scoreDat, g_GameManager.clrd);
         ParsePscr(resultScreen->scoreDat, (Pscr *)g_GameManager.pscr);
     }
 
-    if (resultScreen->resultScreenState == RESULT_SCREEN_STATE_EXIT &&
+    if (resultScreen->state == RESULT_SCREEN_STATE_EXIT &&
         g_GameManager.pscr[CURRENT_SHOTTYPE()][STAGE_INDEX(g_GameManager.currentStage)][g_GameManager.difficulty]
                 .score < g_GameManager.score)
     {
@@ -2143,7 +2141,7 @@ static ZunResult ResultScreen_AddedCallback(ResultScreen *resultScreen)
             .score = g_GameManager.score;
     }
 
-    resultScreen->unk_39a0.spriteId = -1;
+    resultScreen->unk_39a0.spriteId = NO_SPRITE;
 
     return ZUN_SUCCESS;
 }
@@ -2164,11 +2162,11 @@ static ZunResult ResultScreen_DeletedCallback(ResultScreen *resultScreen)
             resultScreen->FreeScore(difficulty, shottype);
         }
     }
-    g_AnmManager->ReleaseAnm(ANM_FILE_RESULT00);
-    g_AnmManager->ReleaseAnm(ANM_FILE_RESULT01);
-    g_AnmManager->ReleaseAnm(ANM_FILE_RESULT02);
-    g_AnmManager->ReleaseAnm(ANM_FILE_RESULT03);
-    g_AnmManager->ReleaseSurface(0);
+    g_AnmManager->UnloadAnm(ANM_FILE_RESULT00);
+    g_AnmManager->UnloadAnm(ANM_FILE_RESULT01);
+    g_AnmManager->UnloadAnm(ANM_FILE_RESULT02);
+    g_AnmManager->UnloadAnm(ANM_FILE_RESULT03);
+    g_AnmManager->UnloadSurface(0);
 
     g_FuncChain.Cut(resultScreen->drawChain);
 
@@ -2195,11 +2193,11 @@ ZunResult ResultScreen_RegisterChain(i32 unk)
     {
         if (!g_GameManager.isInPracticeMode)
         {
-            resultScreen->resultScreenState = RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME;
+            resultScreen->state = RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME;
         }
         else
         {
-            resultScreen->resultScreenState = RESULT_SCREEN_STATE_EXIT;
+            resultScreen->state = RESULT_SCREEN_STATE_EXIT;
         }
     }
 

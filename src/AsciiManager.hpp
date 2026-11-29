@@ -25,7 +25,7 @@ class StageMenu
     u32 curState;
     // Number of frames since last state change. Used to delay certain actions
     // until an animation is finished.
-    i32 numFrames;
+    i32 stateTimer;
     AnmVm vms[6];
     AnmVm background;
 };
@@ -58,7 +58,7 @@ ZUN_ASSERT_TYPE(AsciiManagerString, 0x60, 4);
 
 struct AsciiManagerPopup
 {
-    char digits[8];
+    u8 digits[8];
     D3DXVECTOR3 position;
     D3DCOLOR color;
     ZunTimer timer;
@@ -78,7 +78,7 @@ struct AsciiManager
 {
     void InitializeVms()
     {
-        memset(this, 0, sizeof(AsciiManager));
+        ZERO_MEMORY(this);
 
         this->color = COLOR_WHITE;
         this->scale.x = 1.0f;

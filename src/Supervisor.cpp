@@ -379,7 +379,7 @@ static ZunResult Supervisor_AddedCallback(Supervisor *s)
     if (FAILED(g_Supervisor.d3dDevice->Present(NULL, NULL, NULL, NULL)))
         g_Supervisor.d3dDevice->Reset(&g_Supervisor.presentParameters);
 
-    g_AnmManager->ReleaseSurface(0);
+    g_AnmManager->UnloadSurface(0);
 
     s->startupTimeBeforeMenuMusic = timeGetTime();
     SetupDInput(s);
@@ -419,7 +419,7 @@ static ZunResult Supervisor_DeletedCallback(Supervisor *s)
     {
         s->ReleasePbg3(i);
     }
-    g_AnmManager->ReleaseAnm(0);
+    g_AnmManager->UnloadAnm(0);
     AsciiManager_CutChain();
     g_SoundPlayer.StopBGM();
 #if BUILT_SINCE(102f)
@@ -472,41 +472,45 @@ ZunResult Supervisor_RegisterChain()
 }
 
 // Adapted from fps_disp: https://t-pot.com/program/13_fps/index.html
-#pragma var_order(curTime, framerate, fps, elapsed)
 static void DrawFpsCounter()
 {
-    DWORD curTime;
-    float framerate;
-    float elapsed;
-    float fps;
-
     static DWORD g_LastTime = timeGetTime();
     static u32 g_NumFramesSinceLastTime = 0;
     static char g_FpsCounterBuffer[256] = "";
+    DWORD curTime;
 
     curTime = timeGetTime();
-    g_NumFramesSinceLastTime = g_NumFramesSinceLastTime + 1 + (u32)g_Supervisor.cfg.frameskipConfig;
-    // Preserve the comparison order from the original sample.
-    if (500 <= curTime - g_LastTime)
+    g_NumFramesSinceLastTime += 1 + g_Supervisor.cfg.frameskipConfig;
+#pragma var_order(frameTime, fps, elapsed)
+    if (500 <= curTime - g_LastTime) // Preserve the comparison order from the original sample.
     {
-        elapsed = (curTime - g_LastTime) / 1000.0f;
-        fps = g_NumFramesSinceLastTime / elapsed;
+        f32 frameTime;
+        f32 elapsed = (curTime - g_LastTime) / 1000.0f;
+        f32 fps = g_NumFramesSinceLastTime / elapsed;
         g_LastTime = curTime;
         g_NumFramesSinceLastTime = 0;
         sprintf(g_FpsCounterBuffer, "%.02ffps", fps);
-        if (g_GameManager.isInMenu)
+        if (g_GameManager.isInGameplay)
         {
-            framerate = 60.0f / g_Supervisor.framerateMultiplier;
-            g_Supervisor.unk1b8 = g_Supervisor.unk1b8 + framerate;
+            frameTime = 60.0f / g_Supervisor.framerateMultiplier;
+            g_Supervisor.targetTotalFrameTime += frameTime;
 
-            if (framerate * 0.89999998f < fps)
-                g_Supervisor.unk1b4 = g_Supervisor.unk1b4 + framerate;
-            else if (framerate * 0.69999999f < fps)
-                g_Supervisor.unk1b4 = framerate * 0.8f + g_Supervisor.unk1b4;
-            else if (fps > framerate * 0.5f)
-                g_Supervisor.unk1b4 = framerate * 0.6f + g_Supervisor.unk1b4;
+            if (frameTime * 0.9f < fps)
+            {
+                g_Supervisor.effectiveTotalFrameTime += frameTime;
+            }
+            else if (frameTime * 0.7f < fps)
+            {
+                g_Supervisor.effectiveTotalFrameTime += frameTime * 0.8f;
+            }
+            else if (fps > frameTime * 0.5f)
+            {
+                g_Supervisor.effectiveTotalFrameTime += frameTime * 0.6f;
+            }
             else
-                g_Supervisor.unk1b4 = framerate * 0.5f + g_Supervisor.unk1b4;
+            {
+                g_Supervisor.effectiveTotalFrameTime += frameTime * 0.5f;
+            }
         }
     }
     if (!g_Supervisor.isInEnding)
@@ -527,24 +531,21 @@ void ZunTimer::Increment(i32 value)
     if (g_Supervisor.framerateMultiplier > 0.99f)
     {
         this->current += value;
-
-        return;
     }
-
-    if (value < 0)
+    else if (value < 0)
     {
         Decrement(-value);
-
-        return;
     }
-
-    this->previous = this->current;
-    this->subFrame += g_Supervisor.gameSpeed * (float)value;
-
-    while (this->subFrame >= 1.0f)
+    else
     {
-        this->current += 1;
-        this->subFrame -= 1.0f;
+        this->previous = this->current;
+        this->subFrame += g_Supervisor.gameSpeed * (float)value;
+
+        while (this->subFrame >= 1.0f)
+        {
+            this->current += 1;
+            this->subFrame -= 1.0f;
+        }
     }
 }
 
@@ -553,24 +554,21 @@ void ZunTimer::Decrement(i32 value)
     if (g_Supervisor.framerateMultiplier > 0.99f)
     {
         this->current -= value;
-
-        return;
     }
-
-    if (value < 0)
+    else if (value < 0)
     {
         Increment(-value);
-
-        return;
     }
-
-    this->previous = this->current;
-    this->subFrame -= g_Supervisor.gameSpeed * (float)value;
-
-    while (this->subFrame < 0.0f)
+    else
     {
-        this->current -= 1;
-        this->subFrame += 1.0f;
+        this->previous = this->current;
+        this->subFrame -= g_Supervisor.gameSpeed * (float)value;
+
+        while (this->subFrame < 0.0f)
+        {
+            this->current -= 1;
+            this->subFrame += 1.0f;
+        }
     }
 }
 
@@ -650,7 +648,8 @@ BOOL Supervisor::LoadPbg3(i32 pbg3FileIdx, const char *filename)
 
 ZunResult Supervisor::LoadConfig(const char *path)
 {
-    memset(&g_Supervisor.cfg, 0, sizeof(GameConfiguration));
+    ZERO_MEMORY(&g_Supervisor.cfg);
+
     g_Supervisor.cfg.opts.useSwTextureBlending = true;
 #if BUILT_SINCE(100)
     GameConfiguration *data = (GameConfiguration *)FileSystem::OpenPath(path, EXTERNAL_FILE);
@@ -721,7 +720,7 @@ ZunResult Supervisor::LoadConfig(const char *path)
             g_Supervisor.cfg.windowed = false;
             g_Supervisor.cfg.frameskipConfig = 0;
             g_Supervisor.cfg.controllerMapping = g_ControllerMapping;
-            memset(&g_Supervisor.cfg.opts, 0, sizeof(GameConfigOpts));
+            ZERO_MEMORY(&g_Supervisor.cfg.opts);
             g_Supervisor.cfg.opts.useSwTextureBlending = true;
             g_GameErrorContext.Log(TH_ERR_CONFIG_CORRUPTED);
         }

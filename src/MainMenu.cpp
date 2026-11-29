@@ -1442,18 +1442,18 @@ BOOL MainMenu::ReplayHandling()
                     (ReplayData *)FileSystem::OpenPath(this->replayFilePaths[this->chosenReplay]);
 #endif
                 ValidateReplayData(this->currentReplay, g_ReadFileSize);
-                for (i = 0; i < ARRAY_SIZE_SIGNED(this->currentReplay->stageReplayData); i++)
+                for (i = 0; i < STAGE_COUNT; i++)
                 {
                     if (this->currentReplay->stageReplayData[i] != NULL)
                     {
                         this->currentReplay->stageReplayData[i] =
-                            OFFSET_PTR(StageReplayData *, this->currentReplay, this->currentReplay->stageReplayData[i]);
+                            OFFSET_PTR(ReplayStageData *, this->currentReplay, this->currentReplay->stageReplayData[i]);
                     }
                 }
 
                 while (this->replayFileData[this->chosenReplay].stageReplayData[this->cursor] == NULL)
                 {
-                    if (++this->cursor >= ARRAY_SIZE_SIGNED(this->currentReplay->stageReplayData))
+                    if (++this->cursor >= STAGE_COUNT)
                     {
                         return ZUN_SUCCESS;
                     }
@@ -1478,14 +1478,14 @@ BOOL MainMenu::ReplayHandling()
         {
             break;
         }
-        i = MoveCursor(this, 7);
+        i = MoveCursor(this, STAGE_COUNT);
         if (i < 0)
         {
             while (this->replayFileData[this->chosenReplay].stageReplayData[this->cursor] == NULL)
             {
                 if (--this->cursor < 0)
                 {
-                    this->cursor = 6;
+                    this->cursor = STAGE_COUNT - 1;
                 }
             }
         }
@@ -1493,13 +1493,13 @@ BOOL MainMenu::ReplayHandling()
         {
             while (this->replayFileData[this->chosenReplay].stageReplayData[this->cursor] == NULL)
             {
-                if (++this->cursor >= 7)
+                if (++this->cursor >= STAGE_COUNT)
                 {
                     this->cursor = 0;
                 }
             }
         }
-        if (WAS_PRESSED(TH_BUTTON_SELECTMENU) && this->currentReplay[this->cursor].stageReplayData
+        if (WAS_PRESSED(TH_BUTTON_SELECTMENU) && this->currentReplay[this->cursor].stageReplayData != NULL
 #if TRIALBUILD
             && this->cursor < 3
 #endif
@@ -1509,8 +1509,8 @@ BOOL MainMenu::ReplayHandling()
             g_Supervisor.framerateMultiplier = 1.0f;
             strcpy(g_GameManager.replayPath, this->replayFilePaths[this->chosenReplay]);
             g_GameManager.difficulty = this->currentReplay->difficulty;
-            g_GameManager.character = this->currentReplay->shottypeChara / SHOTTYPES_PER_CHARACTER;
-            g_GameManager.shotType = this->currentReplay->shottypeChara % SHOTTYPES_PER_CHARACTER;
+            g_GameManager.character = this->currentReplay->shottypeId / SHOTTYPES_PER_CHARACTER;
+            g_GameManager.shotType = this->currentReplay->shottypeId % SHOTTYPES_PER_CHARACTER;
 #if BUILT_SINCE(102g)
             i = 0;
             while (this->currentReplay->stageReplayData[i] == NULL)
@@ -1549,7 +1549,7 @@ BOOL MainMenu::ReplayHandling()
     return false;
 }
 
-#pragma var_order(vmRef, i, replayAmount)
+#pragma var_order(vm, i, replayAmount)
 ZunResult MainMenu::DrawReplayMenu()
 {
     static const char *g_StageList[] = {"Stage1", "Stage2", "Stage3", "Stage4", "Stage5", "Stage6", "Extra "};
@@ -1558,10 +1558,10 @@ ZunResult MainMenu::DrawReplayMenu()
 
     i32 replayAmount;
     i32 i;
-    AnmVm *vmRef;
+    AnmVm *vm;
 
-    vmRef = &this->vm[MENU_VMS_REPLAY + 2];
-    g_AsciiManager.AddFormatText(&vmRef->pos, "No.   Name      Date     Player   Rank");
+    vm = &this->vm[MENU_VMS_REPLAY + 2];
+    g_AsciiManager.AddFormatText(&vm->pos, "No.   Name      Date     Player   Rank");
 
     for (i = this->chosenReplay - this->chosenReplay % REPLAYS_PER_PAGE, replayAmount = i;
          i < replayAmount + REPLAYS_PER_PAGE; i++)
@@ -1570,7 +1570,7 @@ ZunResult MainMenu::DrawReplayMenu()
         {
             break;
         }
-        vmRef++;
+        vm++;
         if (!g_Supervisor.IsSoftwareTexturing())
         {
             if (i == this->chosenReplay)
@@ -1597,9 +1597,9 @@ ZunResult MainMenu::DrawReplayMenu()
             }
         }
 
-        g_AsciiManager.AddFormatText(&vmRef->pos, "%s %8s  %8s %7s  %7s", this->replayNames[i],
+        g_AsciiManager.AddFormatText(&vm->pos, "%s %8s  %8s %7s  %7s", this->replayNames[i],
                                      this->replayFileData[i].name, this->replayFileData[i].date,
-                                     g_ShortCharacterList[this->replayFileData[i].shottypeChara],
+                                     g_ShortCharacterList[this->replayFileData[i].shottypeId],
                                      g_DifficultyList[this->replayFileData[i].difficulty]);
     }
     if (this->gameState == STATE_REPLAY_SELECT && this->currentReplay)
@@ -1607,11 +1607,11 @@ ZunResult MainMenu::DrawReplayMenu()
         g_AsciiManager.color = COLOR_WHITE;
         g_AsciiManager.SetIsSelected(false);
 
-        vmRef = &this->vm[MENU_VMS_REPLAY + 1];
-        g_AsciiManager.AddFormatText(&vmRef->pos, "       %2.3f%%", this->currentReplay->slowdownRate);
+        vm = &this->vm[MENU_VMS_REPLAY + 1];
+        g_AsciiManager.AddFormatText(&vm->pos, "       %2.3f%%", this->currentReplay->slowdownRate);
 
-        vmRef = &this->vm[MENU_VMS_REPLAY + 18];
-        g_AsciiManager.AddFormatText(&vmRef->pos, "Stage  LastScore");
+        vm = &this->vm[MENU_VMS_REPLAY + 18];
+        g_AsciiManager.AddFormatText(&vm->pos, "Stage  LastScore");
 
 #if BUILT_SINCE(102g)
         for (i = 0; i < 7; i++)
@@ -1621,7 +1621,7 @@ ZunResult MainMenu::DrawReplayMenu()
         for (i = this->chosenReplay - this->chosenReplay % REPLAYS_PER_PAGE; i < 7; i++)
 #endif
         {
-            vmRef++;
+            vm++;
             if (!g_Supervisor.IsSoftwareTexturing())
             {
                 if (i == this->cursor)
@@ -1648,12 +1648,12 @@ ZunResult MainMenu::DrawReplayMenu()
             }
             if (this->currentReplay->stageReplayData[i])
             {
-                g_AsciiManager.AddFormatText(&vmRef->pos, "%s %9d", g_StageList[i],
+                g_AsciiManager.AddFormatText(&vm->pos, "%s %9d", g_StageList[i],
                                              this->currentReplay->stageReplayData[i]->score);
             }
             else
             {
-                g_AsciiManager.AddFormatText(&vmRef->pos, "%s ---------", g_StageList[i]);
+                g_AsciiManager.AddFormatText(&vm->pos, "%s ---------", g_StageList[i]);
             }
         }
     }
@@ -2076,7 +2076,7 @@ ZunResult LoadTitleAnm(MainMenu *menu)
     g_Supervisor.LoadPbg3(TL_PBG3_INDEX, TH_TL_DAT_FILE);
     for (i = ANM_FILE_SELECT01; i <= ANM_FILE_REPLAY; i++)
     {
-        g_AnmManager->ReleaseAnm(i);
+        g_AnmManager->UnloadAnm(i);
     }
     if (g_AnmManager->LoadAnm(ANM_FILE_TITLE01, "data/title01.anm", ANM_OFFSET_TITLE01) != ZUN_SUCCESS)
     {
@@ -2126,7 +2126,7 @@ ZunResult LoadDiffCharSelect(MainMenu *menu)
 
     for (i = ANM_FILE_TITLE01; i <= ANM_FILE_TITLE04; i++)
     {
-        g_AnmManager->ReleaseAnm(i);
+        g_AnmManager->UnloadAnm(i);
     }
     if (g_AnmManager->LoadSurface(0, "data/title/select00.jpg") != ZUN_SUCCESS)
     {
@@ -2196,7 +2196,7 @@ ZunResult LoadReplayMenu(MainMenu *menu)
 
     for (i = ANM_FILE_TITLE01; i <= ANM_FILE_TITLE04; i++)
     {
-        g_AnmManager->ReleaseAnm(i);
+        g_AnmManager->UnloadAnm(i);
     }
 
     if (g_AnmManager->LoadSurface(0, "data/title/select00.jpg") != ZUN_SUCCESS)
@@ -2312,7 +2312,7 @@ static void ReleaseTitleAnm()
     // unintentional.
     for (i32 i = ANM_FILE_TITLE01; i <= ANM_FILE_SELECT01; i++)
     {
-        g_AnmManager->ReleaseAnm(i);
+        g_AnmManager->UnloadAnm(i);
     }
 }
 
@@ -2322,9 +2322,9 @@ static ZunResult MainMenu_DeletedCallback(MainMenu *menu)
     ReleaseTitleAnm();
     for (i32 i = ANM_FILE_SELECT01; i <= ANM_FILE_REPLAY; i++)
     {
-        g_AnmManager->ReleaseAnm(i);
+        g_AnmManager->UnloadAnm(i);
     }
-    g_AnmManager->ReleaseSurface(0);
+    g_AnmManager->UnloadSurface(0);
     g_AnmManager->ClearScriptRange(ANM_OFFSET_TITLE01, ANM_OFFSET_TITLE01S - ANM_OFFSET_TITLE01);
     g_FuncChain.Cut(menu->drawChain);
     menu->drawChain = NULL;
@@ -2336,8 +2336,8 @@ static ZunResult MainMenu_DeletedCallback(MainMenu *menu)
 ZunResult MainMenu_RegisterChain(BOOL isDemo)
 {
     MainMenu *menu = &g_MainMenu;
+    ZERO_MEMORY(menu);
 
-    memset(menu, 0, sizeof(MainMenu));
     g_GameManager.isInGameMenu = 0;
     DebugPrint(TH_DBG_MAINMENU_VRAM, g_Supervisor.d3dDevice->GetAvailableTextureMem());
     menu->gameState = isDemo ? STATE_REPLAY_LOAD : STATE_STARTUP;

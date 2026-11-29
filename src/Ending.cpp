@@ -105,7 +105,7 @@ ZunResult Ending::ParseEndFile()
     BOOL firstLineDisplayed = false;
     i32 charactersRead = 0;
 
-    memset(textBuffer, 0, sizeof(textBuffer));
+    ZERO_MEMORY(&textBuffer);
 
     if (this->clearTimer > 0)
     {
@@ -114,16 +114,13 @@ ZunResult Ending::ParseEndFile()
         {
             this->minWaitClearFrames--;
         }
-        else
+        else if (WAS_PRESSED(TH_BUTTON_SELECTMENU) || this->hasSeenEnding && IS_PRESSED(TH_BUTTON_SKIP))
         {
-            if (WAS_PRESSED(TH_BUTTON_SELECTMENU) || this->hasSeenEnding && IS_PRESSED(TH_BUTTON_SKIP))
-            {
-                this->clearTimer = 0;
-            }
+            this->clearTimer = 0;
         }
         if (this->clearTimer <= 0)
         {
-            memset(this->vms, 0, sizeof(this->vms));
+            ZERO_MEMORY(&this->vms);
             this->textLine = 0;
         }
         else
@@ -140,12 +137,9 @@ ZunResult Ending::ParseEndFile()
         {
             this->minWaitPauseFrames--;
         }
-        else
+        else if (WAS_PRESSED(TH_BUTTON_SELECTMENU) || this->hasSeenEnding && IS_PRESSED(TH_BUTTON_SKIP))
         {
-            if (WAS_PRESSED(TH_BUTTON_SELECTMENU) || this->hasSeenEnding && IS_PRESSED(TH_BUTTON_SKIP))
-            {
-                this->pauseTimer = 0;
-            }
+            this->pauseTimer = 0;
         }
         goto break_parser;
     }
@@ -215,6 +209,7 @@ ZunResult Ending::ParseEndFile()
             case END_OPCODE_CLEAR: { // staffroll()
                 for (i32 i = 0; i < END_VM_COUNT; i++)
                 {
+                    // NOTE: Normally 0 is a valid script ID
                     this->vms[i].scriptId = 0;
                 }
                 break;
@@ -371,7 +366,7 @@ ZunResult Ending::ParseEndFile()
                 firstLineDisplayed = true;
                 charactersRead = 0;
 
-                memset(textBuffer, 0, sizeof(textBuffer));
+                ZERO_MEMORY(&textBuffer);
             }
             // continue;
         }
@@ -391,7 +386,7 @@ break_parser:
 
 ZunResult Ending::LoadEnding(const char *endFilePath)
 {
-    u8 *endFileDat = this->endFileData;
+    u8 *oldEndFile = this->endFileData;
     this->endFileData = FileSystem::OpenPath(endFilePath);
     if (this->endFileData == NULL)
     {
@@ -404,9 +399,9 @@ ZunResult Ending::LoadEnding(const char *endFilePath)
         this->longDelay = 8;
         this->pauseTimer = 0;
         this->scriptTime = 0;
-        if (endFileDat != NULL)
+        if (oldEndFile != NULL)
         {
-            free(endFileDat);
+            free(oldEndFile);
         }
         return ZUN_SUCCESS;
     }
@@ -422,6 +417,7 @@ skipping:
     }
     for (i32 i = 0; i < END_VM_COUNT; i++)
     {
+        // NOTE: Normally 0 is a valid script ID
         if (ending->vms[i].scriptId != 0)
         {
             g_AnmManager->RunAnm(&ending->vms[i]);
@@ -437,10 +433,11 @@ skipping:
 
 static ChainCallbackResult Ending_OnDraw(Ending *ending)
 {
-    g_AnmManager->DrawEndingRect(0, 0, 0, ending->backgroundPos.x, ending->backgroundPos.y, GAME_WINDOW_WIDTH,
-                                 GAME_WINDOW_HEIGHT);
+    g_AnmManager->CopySurfaceToBackBuffer(0, 0, 0, ending->backgroundPos.x, ending->backgroundPos.y, GAME_WINDOW_WIDTH,
+                                          GAME_WINDOW_HEIGHT);
     for (i32 i = 0; i < END_VM_COUNT; i++)
     {
+        // NOTE: Normally 0 is a valid script ID
         if (ending->vms[i].scriptId != 0)
         {
             g_AnmManager->Draw2D(&ending->vms[i]);
@@ -548,13 +545,13 @@ static ZunResult Ending_AddedCallback(Ending *ending)
 
 static ZunResult Ending_DeletedCallback(Ending *ending)
 {
-    g_AnmManager->ReleaseAnm(ANM_FILE_STAFF01);
-    g_AnmManager->ReleaseAnm(ANM_FILE_STAFF02);
-    g_AnmManager->ReleaseAnm(ANM_FILE_STAFF03);
+    g_AnmManager->UnloadAnm(ANM_FILE_STAFF01);
+    g_AnmManager->UnloadAnm(ANM_FILE_STAFF02);
+    g_AnmManager->UnloadAnm(ANM_FILE_STAFF03);
 
     g_Supervisor.curState = SUPERVISOR_STATE_RESULTSCREEN_FROMGAME;
 
-    g_AnmManager->ReleaseSurface(0);
+    g_AnmManager->UnloadSurface(0);
     ZUN_FREE(ending->endFileData);
 
     g_FuncChain.Cut(ending->drawChain);

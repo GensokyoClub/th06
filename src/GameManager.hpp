@@ -61,7 +61,7 @@ struct GameManager
 {
     GameManager()
     {
-        memset(this, 0, sizeof(GameManager));
+        ZERO_MEMORY(this);
 
         this->gameRegionPosition.x = GAME_REGION_POS_X;
         this->gameRegionPosition.y = GAME_REGION_POS_Y;
@@ -133,7 +133,7 @@ struct GameManager
     u8 shotType;
     u8 isInGameMenu;
     u8 isInRetryMenu;
-    u8 isInMenu;
+    u8 isInGameplay;
     u8 isGameCompleted;
     u8 isInPracticeMode;
     u8 demoMode;

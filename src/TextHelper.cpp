@@ -388,7 +388,7 @@ bool TextHelper::DrawStringWithFont(i32 x, i32 y, HFONT font, D3DCOLOR color, D3
     }
     HGDIOBJ previous = SelectObject(hdc, font);
     SetBkMode(hdc, TRANSPARENT);
-    if (shadow != (D3DCOLOR)-1)
+    if (shadow != COLOR_WHITE)
     {
         SetTextColor(hdc, shadow);
         RECT r0 = {x, y, x + width - 2, y + height - 2};

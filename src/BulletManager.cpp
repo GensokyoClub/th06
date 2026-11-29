@@ -108,14 +108,14 @@ const BulletSpriteInfo g_BulletAnmScripts[] = {
 };
 // clang-format on
 
-void BulletManager::InitializeToZero()
+void BulletManager::Reset()
 {
     ZERO_MEMORY(this);
 }
 
 BulletManager::BulletManager()
 {
-    this->InitializeToZero();
+    this->Reset();
 }
 
 #pragma var_order(bulletSpeed, i, bullet, bulletAngle)
@@ -1428,7 +1428,7 @@ ZunResult BulletManager_RegisterChain(const char *bulletAnmPath)
         g_EffectsColor = g_EffectsColorWithoutTextureBlending;
     }
 
-    mgr->InitializeToZero();
+    mgr->Reset();
     mgr->bulletAnmPath = bulletAnmPath;
     g_BulletManagerCalcChainElem.SetCallback((ChainCallback)BulletManager_OnUpdate);
     g_BulletManagerCalcChainElem.addedCallback = (ChainAddedCallback)BulletManager_AddedCallback;

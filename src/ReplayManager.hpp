@@ -15,7 +15,7 @@ enum ReplayMode
     REPLAY_PLAYBACK = 1,
 };
 
-ZunResult ReplayManager_RegisterChain(BOOL replayMode, const char *replayPath);
+ZunResult ReplayManager_RegisterChain(i32 replayMode, const char *replayPath);
 
 void StopRecordingReplay();
 void SaveReplay(const char *replayPath, const char *replayName);

@@ -338,7 +338,7 @@ struct EclManager
     ZunResult Load(const char *ecl);
     void Unload();
     ZunResult RunEcl(Enemy *enemy);
-    ZunResult SetEclSub(EclContext *enemyEcl, i16 subId);
+    ZunResult SetContextSub(EclContext *enemyEcl, i16 subId);
     void DebugWatch(i32 value);
 
     EclRawHeader *eclFile;

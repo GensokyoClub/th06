@@ -45,7 +45,7 @@ th06::BombMarisaBCalc,0x406e70,0x33e,default,,void,Player*
 th06::BombMarisaBDraw,0x4071b0,0x185,default,,void,Player*
 th06::EclManager::Load,0x407340,0xb2,__thiscall,,ZunResult,EclManager*,char*
 th06::EclManager::Unload,0x407400,0x32,__thiscall,,void,EclManager*
-th06::EclManager::SetEclSub,0x407440,0x54,__thiscall,,ZunResult,EclManager*,EclContext*,i16
+th06::EclManager::SetContextSub,0x407440,0x54,__thiscall,,ZunResult,EclManager*,EclContext*,i16
 th06::EclManager::RunEcl,0x4074a0,0x3504,__thiscall,,ZunResult,EclManager*,Enemy*
 th06::EclMoveDirTime,0x40abe0,0x123,default,,void,Enemy*,EclRawInstr*
 th06::EclMovePosTime,0x40ad10,0x166,default,,void,Enemy*,EclRawInstr*
@@ -120,7 +120,7 @@ th06::EnemyManager_AddedCallback,0x413220,0xff,__stdcall,,ZunResult,EnemyManager
 th06::EnemyManager_DeletedCallback,0x413320,0x21,default,,ZunResult,EnemyManager*
 th06::EnemyManager_CutChain,0x413350,0x23,default,,void
 th06::Enemy::Move,0x413380,0xaa,__thiscall,,void,Enemy*
-th06::BulletManager::InitializeToZero,0x413430,0x19,__thiscall,,void,BulletManager*
+th06::BulletManager::Reset,0x413430,0x19,__thiscall,,void,BulletManager*
 th06::BulletManager::BulletManager,0x413450,0x10e,__thiscall,,BulletManager*,BulletManager*
 th06::BulletBase::BulletBase,0x413560,0x50,__thiscall,,AnmVm*,BulletBase*
 th06::BulletManager::SpawnSingleBullet,0x4135b0,0xb8b,__thiscall,,i32,BulletManager*,EnemyShooter*,i32,i32,f32
@@ -333,7 +333,7 @@ th06::Player_CutChain,0x42a0e0,0x55,default,,void
 th06::ValidateReplayData,0x42a140,0x100,default,,ZunResult,ReplayData*,i32
 th06::ReplayManager_RegisterChain,0x42a240,0x228,default,,ZunResult,i32,char*
 th06::ReplayManager_OnUpdateRecord,0x42a470,0x97,default,,ChainCallbackResult,ReplayManager*
-th06::ReplayManager_OnUpdatePlaybackSkipDialog,0x42a510,0x51,default,,ChainCallbackResult,ReplayManager*
+th06::ReplayManager_OnUpdatePlaybackFastForward,0x42a510,0x51,default,,ChainCallbackResult,ReplayManager*
 th06::ReplayManager_OnUpdatePlayback,0x42a570,0xf2,default,,ChainCallbackResult,ReplayManager*
 th06::ReplayManager_OnDraw,0x42a670,0xa,default,,ChainCallbackResult,ReplayManager*
 th06::ReplayManager_AddedCallbackRecord,0x42a680,0x1bd,default,,ZunResult,ReplayManager*

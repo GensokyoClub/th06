@@ -99,7 +99,7 @@ void EclManager::Unload()
     this->eclFile = NULL;
 }
 
-ZunResult EclManager::SetEclSub(EclContext *ctx, i16 subId)
+ZunResult EclManager::SetContextSub(EclContext *ctx, i16 subId)
 {
     ctx->currentInstr = this->subTable[subId];
     ctx->time = 0;
@@ -382,7 +382,7 @@ restart_sub_changed:
             {
                 enemy->savedContextStack[enemy->stackDepth] = enemy->currentContext;
             }
-            g_EclManager.SetEclSub(&enemy->currentContext, genericInt);
+            g_EclManager.SetContextSub(&enemy->currentContext, genericInt);
             if (!enemy->flags.disableCallStack && enemy->stackDepth < MAX_ECL_STACK_DEPTH)
             {
                 enemy->stackDepth++;
@@ -839,7 +839,7 @@ restart_sub_changed:
             {
                 enemy->savedContextStack[enemy->stackDepth] = enemy->currentContext;
             }
-            g_EclManager.SetEclSub(&enemy->currentContext, enemy->interrupts[enemy->pendingInterrupt]);
+            g_EclManager.SetContextSub(&enemy->currentContext, enemy->interrupts[enemy->pendingInterrupt]);
             if (enemy->stackDepth < MAX_ECL_STACK_DEPTH)
             {
                 enemy->stackDepth++;
@@ -1020,7 +1020,7 @@ restart_sub_changed:
                 currentEnemy->life = 0;
                 if (!currentEnemy->flags.isInteractable && IS_VALID_SUB_ID(currentEnemy->deathCallbackSub))
                 {
-                    g_EclManager.SetEclSub(&currentEnemy->currentContext, currentEnemy->deathCallbackSub);
+                    g_EclManager.SetContextSub(&currentEnemy->currentContext, currentEnemy->deathCallbackSub);
                     currentEnemy->deathCallbackSub = NO_SUB;
                 }
             }

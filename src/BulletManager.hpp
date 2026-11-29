@@ -228,7 +228,7 @@ struct BulletManager
     BulletManager();
 
     void DespawnBullets(BOOL spawnCancelItems);
-    void InitializeToZero();
+    void Reset();
 
     void CancelAllBullets();
 

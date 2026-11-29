@@ -58,7 +58,7 @@ th06::BulletManager::RegisterChain
 th06::BulletManager::CutChain
 th06::BulletManager::AddedCallback
 th06::BulletManager::DeletedCallback
-th06::BulletManager::InitializeToZero
+th06::BulletManager::Reset
 th06::BulletManager::SpawnBulletPattern
 th06::BulletManager::SpawnSingleBullet
 th06::BulletManager::OnUpdate
@@ -94,7 +94,7 @@ th06::Controller::GetInput
 th06::Controller::ResetKeyboard
 th06::Supervisor::ControllerCallback
 th06::Supervisor::EnumGameControllersCb
-th06::EclManager::SetEclSub
+th06::EclManager::SetContextSub
 th06::EclManager::Load
 th06::EclManager::RunEcl
 th06::EclManager::Unload
@@ -385,7 +385,7 @@ th06::MusicRoom::OnDraw
 th06::ReplayManager::ValidateReplayData
 th06::ReplayManager::RegisterChain
 th06::ReplayManager::ReplayManager_OnUpdateRecord
-th06::ReplayManager::ReplayManager_OnUpdatePlaybackSkipDialog
+th06::ReplayManager::ReplayManager_OnUpdatePlaybackFastForward
 th06::ReplayManager::ReplayManager_OnUpdatePlayback
 th06::ReplayManager::OnDraw
 th06::ReplayManager::ReplayManager_AddedCallbackRecord

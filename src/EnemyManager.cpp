@@ -106,7 +106,7 @@ Enemy *EnemyManager::SpawnEnemy(i32 eclSubId, D3DXVECTOR3 *pos, i16 life, i16 it
         }
 
         newEnemy->position = *pos;
-        g_EclManager.SetEclSub(&newEnemy->currentContext, eclSubId);
+        g_EclManager.SetContextSub(&newEnemy->currentContext, eclSubId);
         g_EclManager.RunEcl(newEnemy);
         newEnemy->color = newEnemy->primaryVm.color;
         newEnemy->itemDrop = itemDrop;
@@ -355,7 +355,7 @@ BOOL Enemy::HandleLifeCallback()
     if (this->life < this->lifeCallbackThreshold)
     {
         this->life = this->lifeCallbackThreshold;
-        g_EclManager.SetEclSub(&this->currentContext, this->lifeCallbackSub);
+        g_EclManager.SetContextSub(&this->currentContext, this->lifeCallbackSub);
         this->lifeCallbackThreshold = -1;
         // BUG: Life callbacks are handled before timer callbacks within
         // the same tick, so copying the death callback sub into the timer callback
@@ -380,7 +380,7 @@ BOOL Enemy::HandleLifeCallback()
 
             if (!curEnemy->flags.isInteractable && IS_VALID_SUB_ID(curEnemy->deathCallbackSub))
             {
-                g_EclManager.SetEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
+                g_EclManager.SetContextSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
                 curEnemy->deathCallbackSub = NO_SUB;
             }
         }
@@ -404,7 +404,7 @@ BOOL Enemy::HandleTimerCallback()
             this->life = this->lifeCallbackThreshold;
             this->lifeCallbackThreshold = -1;
         }
-        g_EclManager.SetEclSub(&this->currentContext, this->timerCallbackSub);
+        g_EclManager.SetContextSub(&this->currentContext, this->timerCallbackSub);
         this->timerCallbackThreshold = -1;
         this->timerCallbackSub = this->deathCallbackSub;
         this->phaseTimer = 0;
@@ -433,7 +433,7 @@ BOOL Enemy::HandleTimerCallback()
 
             if (!curEnemy->flags.isInteractable && IS_VALID_SUB_ID(curEnemy->deathCallbackSub))
             {
-                g_EclManager.SetEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
+                g_EclManager.SetContextSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
                 curEnemy->deathCallbackSub = NO_SUB;
             }
         }
@@ -681,7 +681,7 @@ static ChainCallbackResult EnemyManager_OnUpdate(EnemyManager *mgr)
                 {
                     curEnemy->ResetRank();
                     curEnemy->stackDepth = 0;
-                    g_EclManager.SetEclSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
+                    g_EclManager.SetContextSub(&curEnemy->currentContext, curEnemy->deathCallbackSub);
                     curEnemy->deathCallbackSub = NO_SUB;
                 }
             }

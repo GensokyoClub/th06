@@ -134,5 +134,20 @@ typedef double f64;
 
 #define ENUM_VALUE_COUNT_DECLARE(enum_name) MACRO_CAT(enum_name, _VALUE_COUNT)
 
+#define ENUM_RANGE_START_DECLARE(enum_name, range_name) \
+    MACRO_CATW(MACRO_CAT(enum_name, _RANGE_), range_name, _START), \
+    MACRO_CATW(MACRO_CATW(_, enum_name, _RANGE_), range_name, _START_DUMMY) = MACRO_CATW(MACRO_CAT(enum_name, _RANGE_), range_name, _START) - 1
+
+#define ENUM_RANGE_START_DECLARE_VAL(enum_name, range_name, val) \
+    MACRO_CATW(MACRO_CAT(enum_name, _RANGE_), range_name, _START) = (val), \
+    MACRO_CATW(MACRO_CATW(_, enum_name, _RANGE_), range_name, _START_DUMMY) = MACRO_CATW(MACRO_CAT(enum_name, _RANGE_), range_name, _START) - 1
+
+#define ENUM_RANGE_END_DECLARE(enum_name, range_name) \
+    MACRO_CATW(MACRO_CATW(_, enum_name, _RANGE_), range_name, _END_DUMMY), \
+    MACRO_CATW(MACRO_CAT(enum_name, _RANGE_), range_name, _END) = MACRO_CATW(MACRO_CATW(_, enum_name, _RANGE_), range_name, _END_DUMMY) - 1
+
 #define ENUM_MAX_VALUE(enum_name) MACRO_CAT(enum_name, _MAX_VALUE)
 #define ENUM_VALUE_COUNT(enum_name) MACRO_CAT(enum_name, _VALUE_COUNT)
+#define ENUM_RANGE_START(enum_name, range_name) MACRO_CATW(MACRO_CAT(enum_name, _RANGE_), range_name, _START)
+#define ENUM_RANGE_END(enum_name, range_name) MACRO_CATW(MACRO_CAT(enum_name, _RANGE_), range_name, _END)
+#define ENUM_RANGE_COUNT(enum_name, range_name) (ENUM_RANGE_END(enum_name, range_name) - (ENUM_RANGE_START(enum_name, range_name) - 1))

@@ -31,7 +31,7 @@ static ChainCallbackResult ReplayManager_OnUpdateRecord(ReplayManager *mgr)
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
 
-static ChainCallbackResult ReplayManager_OnUpdatePlaybackSkipDialog(ReplayManager *mgr)
+static ChainCallbackResult ReplayManager_OnUpdatePlaybackFastForward(ReplayManager *mgr)
 {
     if (!g_GameManager.isInGameplay)
     {
@@ -248,7 +248,7 @@ static ZunResult ReplayManager_DeletedCallback(ReplayManager *mgr)
     return ZUN_SUCCESS;
 }
 
-ZunResult ReplayManager_RegisterChain(BOOL replayMode, const char *replayPath)
+ZunResult ReplayManager_RegisterChain(i32 replayMode, const char *replayPath)
 {
     if (g_Supervisor.framerateMultiplier < 0.99f && replayMode == REPLAY_RECORDING)
     {
@@ -289,10 +289,10 @@ ZunResult ReplayManager_RegisterChain(BOOL replayMode, const char *replayPath)
                 return ZUN_ERROR;
             }
             replayMgr->calcChainPlaybackSkipDialog =
-                g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnUpdatePlaybackSkipDialog);
+                g_FuncChain.CreateElem((ChainCallback)ReplayManager_OnUpdatePlaybackFastForward);
             replayMgr->calcChainPlaybackSkipDialog->arg = replayMgr;
             g_FuncChain.AddToCalcChain(replayMgr->calcChainPlaybackSkipDialog,
-                                       TH_CHAIN_PRIO_CALC_REPLAYMANAGER_PLAYBACK_SKIP_DIALOG);
+                                       TH_CHAIN_PRIO_CALC_REPLAYMANAGER_PLAYBACK_FAST_FORWARD);
             break;
         }
         replayMgr->drawChain->arg = replayMgr;

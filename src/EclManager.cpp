@@ -763,10 +763,12 @@ restart_sub_changed:
             enemy->flags.hasMovementBounds = false;
             break;
         case ECL_OPCODE_MOVE_RAND:
+            // BUG: This instruction is encoded with 2 floats, not 3
             genericFloat3 = GET_INSTR_ARG(Float3, 0);
             enemy->angle = g_Rng.GetRandomF32InRange(genericFloat3.y - genericFloat3.x) + genericFloat3.x;
             break;
         case ECL_OPCODE_MOVE_RAND_IN_BOUNDS:
+            // BUG: This instruction is encoded with 2 floats, not 3
             genericFloat3 = GET_INSTR_ARG(Float3, 0);
             enemy->angle = g_Rng.GetRandomF32InRange(genericFloat3.y - genericFloat3.x) + genericFloat3.x;
             if (enemy->position.x < enemy->moveLimit.left + 96.0f)

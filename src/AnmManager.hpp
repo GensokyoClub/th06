@@ -95,12 +95,7 @@ struct AnmRawEntry
     u32 texturePathOffset;
     u32 idOffset;
     u32 alphaTexturePathOffset;
-    u32 version;
-    unreferenced_fields(0x4);
-    u32 textureOffset;
-    u32 hasData;
-    u32 nextOffset;
-    unreferenced_fields(0x4);
+    unreferenced_fields(0x18);
     u32 spriteOffsets[];
 };
 ZUN_ASSERT_TYPE(AnmRawEntry, 0x40, 4);

@@ -225,15 +225,15 @@ void EnemyManager::RunEclTimeline()
                 {
                     args = (TimelineEnemyCreateArgs *)this->timelineInstr->args;
                     D3DXVECTOR3 pos = args->pos;
-                    if (args->pos.x <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(args->pos.x))
                     {
                         pos.x = g_Rng.GetRandomF32InRange(g_GameManager.playerMovementAreaSize.x);
                     }
-                    if (args->pos.y <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(args->pos.y))
                     {
                         pos.y = g_Rng.GetRandomF32InRange(g_GameManager.playerMovementAreaSize.y);
                     }
-                    if (args->pos.z <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(args->pos.z))
                     {
                         pos.z = g_Rng.GetRandomF32InRange(800.0f);
                     }
@@ -245,15 +245,15 @@ void EnemyManager::RunEclTimeline()
                 if (!g_Gui.IsBossPresent())
                 {
                     D3DXVECTOR3 pos = *(D3DXVECTOR3 *)this->timelineInstr->args;
-                    if (pos.x <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(pos.x))
                     {
                         pos.x = g_Rng.GetRandomF32InRange(g_GameManager.playerMovementAreaSize.x);
                     }
-                    if (pos.y <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(pos.y))
                     {
                         pos.y = g_Rng.GetRandomF32InRange(g_GameManager.playerMovementAreaSize.y);
                     }
-                    if (pos.z <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(pos.z))
                     {
                         pos.z = g_Rng.GetRandomF32InRange(800.0f);
                     }
@@ -266,15 +266,15 @@ void EnemyManager::RunEclTimeline()
                 {
                     args = (TimelineEnemyCreateArgs *)this->timelineInstr->args;
                     D3DXVECTOR3 pos = args->pos;
-                    if (args->pos.x <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(args->pos.x))
                     {
                         pos.x = g_Rng.GetRandomF32InRange(g_GameManager.playerMovementAreaSize.x);
                     }
-                    if (args->pos.y <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(args->pos.y))
                     {
                         pos.y = g_Rng.GetRandomF32InRange(g_GameManager.playerMovementAreaSize.y);
                     }
-                    if (args->pos.z <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(args->pos.z))
                     {
                         pos.z = g_Rng.GetRandomF32InRange(800.0f);
                     }
@@ -288,15 +288,15 @@ void EnemyManager::RunEclTimeline()
                 if (!g_Gui.IsBossPresent())
                 {
                     D3DXVECTOR3 pos = *(D3DXVECTOR3 *)this->timelineInstr->args;
-                    if (pos.x <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(pos.x))
                     {
                         pos.x = g_Rng.GetRandomF32InRange(g_GameManager.playerMovementAreaSize.x);
                     }
-                    if (pos.y <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(pos.y))
                     {
                         pos.y = g_Rng.GetRandomF32InRange(g_GameManager.playerMovementAreaSize.y);
                     }
-                    if (pos.z <= -990.0f)
+                    if (TIMELINE_POS_NOT_SET(pos.z))
                     {
                         pos.z = g_Rng.GetRandomF32InRange(800.0f);
                     }
@@ -609,9 +609,9 @@ static ChainCallbackResult EnemyManager_OnUpdate(EnemyManager *mgr)
                 {
                     curEnemy->life -= damage;
                 }
-                if (g_Player.positionOfLastEnemyHit.y < curEnemy->position.y)
+                if (g_Player.homingPosition.y < curEnemy->position.y)
                 {
-                    g_Player.positionOfLastEnemyHit = curEnemy->position;
+                    g_Player.homingPosition = curEnemy->position;
                 }
             }
             if (curEnemy->life <= 0 && curEnemy->flags.isInteractable)

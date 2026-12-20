@@ -46,6 +46,9 @@ extern DWORD GetDXVersion();
         }                                                                                                              \
     }
 
+// Value used for "none"
+#define FLOAT_NOT_SET_VAL -999.0f
+
 namespace th06
 {
 

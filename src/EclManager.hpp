@@ -50,6 +50,8 @@ struct TimelineEnemyCreateArgs
     u32 score;
 };
 
+#define TIMELINE_POS_NOT_SET(val) ((val) <= -990.0f)
+
 struct TimelineInstr
 {
     i16 time;

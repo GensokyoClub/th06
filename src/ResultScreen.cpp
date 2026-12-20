@@ -1685,7 +1685,7 @@ u32 ResultScreen::DrawFinalStats()
         }
         else
         {
-            rating = -999.0f;
+            rating = FLOAT_NOT_SET_VAL;
         }
 
         // There are unused sprites that seem like a PC98 style rating

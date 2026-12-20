@@ -197,11 +197,11 @@ static void UpdatePlayerBullets(Player *player)
         case PLAYER_BULLET_HOMING:
             if (bullet->bulletState == PLAYER_BULLET_STATE_FIRED)
             {
-                if (player->positionOfLastEnemyHit.x > -100.0f && (i32)bullet->lifetime < 40 &&
+                if (TRACKED_POSITION_SET(player->homingPosition.x) && (i32)bullet->lifetime < 40 &&
                     bullet->lifetime.HasTicked())
                 {
-                    vectorX = player->positionOfLastEnemyHit.x - bullet->position[0];
-                    vectorY = player->positionOfLastEnemyHit.y - bullet->position[1];
+                    vectorX = player->homingPosition.x - bullet->position[0];
+                    vectorY = player->homingPosition.y - bullet->position[1];
 
                     vecLength = sqrtf(ZUN_SQUARE(vectorX) + ZUN_SQUARE(vectorY)) / (bullet->speed / 4.0f);
                     if (vecLength < 1.0f)
@@ -228,7 +228,7 @@ static void UpdatePlayerBullets(Player *player)
                 {
                     if (bullet->speed < 10.0f)
                     {
-                        bullet->speed += 0.33333333f;
+                        bullet->speed += 1.0f / 3.0f;
                         vectorX = bullet->velocity.x;
                         vectorY = bullet->velocity.y;
                         vecLength = sqrtf(ZUN_SQUARE(vectorX) + ZUN_SQUARE(vectorY));
@@ -728,30 +728,27 @@ ZunResult Player::HandlePlayerInputs()
             this->playerDirection = MOVEMENT_UP_RIGHT;
         }
     }
+    else if (IS_PRESSED(TH_BUTTON_DOWN))
+    {
+        this->playerDirection = MOVEMENT_DOWN;
+        if (IS_PRESSED(TH_BUTTON_LEFT))
+        {
+            this->playerDirection = MOVEMENT_DOWN_LEFT;
+        }
+        if (IS_PRESSED(TH_BUTTON_RIGHT))
+        {
+            this->playerDirection = MOVEMENT_DOWN_RIGHT;
+        }
+    }
     else
     {
-        if (IS_PRESSED(TH_BUTTON_DOWN))
+        if (IS_PRESSED(TH_BUTTON_LEFT))
         {
-            this->playerDirection = MOVEMENT_DOWN;
-            if (IS_PRESSED(TH_BUTTON_LEFT))
-            {
-                this->playerDirection = MOVEMENT_DOWN_LEFT;
-            }
-            if (IS_PRESSED(TH_BUTTON_RIGHT))
-            {
-                this->playerDirection = MOVEMENT_DOWN_RIGHT;
-            }
+            this->playerDirection = MOVEMENT_LEFT;
         }
-        else
+        if (IS_PRESSED(TH_BUTTON_RIGHT))
         {
-            if (IS_PRESSED(TH_BUTTON_LEFT))
-            {
-                this->playerDirection = MOVEMENT_LEFT;
-            }
-            if (IS_PRESSED(TH_BUTTON_RIGHT))
-            {
-                this->playerDirection = MOVEMENT_RIGHT;
-            }
+            this->playerDirection = MOVEMENT_RIGHT;
         }
     }
     if (IS_PRESSED(TH_BUTTON_FOCUS))
@@ -907,52 +904,52 @@ ZunResult Player::HandlePlayerInputs()
 
     if (g_GameManager.currentPower < LEVEL_1)
     {
-        this->orbState = OPTION_HIDDEN;
+        this->optionState = OPTION_HIDDEN;
     }
-    else if (this->orbState == OPTION_HIDDEN)
+    else if (this->optionState == OPTION_HIDDEN)
     {
-        this->orbState = OPTION_UNFOCUSED;
+        this->optionState = OPTION_UNFOCUSED;
     }
 
-    switch (this->orbState)
+    switch (this->optionState)
     {
-        float intermediateFloat;
+        f32 intermediateFloat;
 
     case OPTION_HIDDEN:
-        this->focusMovementTimer = 0;
+        this->focusTimer = 0;
         break;
 
     case OPTION_UNFOCUSED:
         optionOffsetX = 24.0f;
-        this->focusMovementTimer = 0;
+        this->focusTimer = 0;
         if (this->isFocused)
         {
-            this->orbState = OPTION_FOCUSING;
+            this->optionState = OPTION_FOCUSING;
         }
         else
         {
             break;
         }
-
-    CASE_ORB_FOCUSING:
+        // fallthrough
     case OPTION_FOCUSING:
-        this->focusMovementTimer++;
+    CASE_OPTION_FOCUSING:
+        this->focusTimer++;
 
-        intermediateFloat = (f32)this->focusMovementTimer / 8.0f;
+        intermediateFloat = (f32)this->focusTimer / FOCUS_DELAY;
         optionOffsetY = (1.0f - intermediateFloat) * 32.0f + -32.0f;
         intermediateFloat *= intermediateFloat;
         optionOffsetX = -16.0f * intermediateFloat + 24.0f;
 
-        if (this->focusMovementTimer >= 8)
+        if (this->focusTimer >= FOCUS_DELAY)
         {
-            this->orbState = OPTION_FOCUSED;
+            this->optionState = OPTION_FOCUSED;
         }
         if (!this->isFocused)
         {
-            this->orbState = OPTION_UNFOCUSING;
-            this->focusMovementTimer = 8 - (i32)this->focusMovementTimer;
+            this->optionState = OPTION_UNFOCUSING;
+            this->focusTimer = FOCUS_DELAY - (i32)this->focusTimer;
 
-            goto CASE_ORB_UNFOCUSING;
+            goto CASE_OPTION_UNFOCUSING;
         }
         else
         {
@@ -962,34 +959,34 @@ ZunResult Player::HandlePlayerInputs()
     case OPTION_FOCUSED:
         optionOffsetX = 8.0f;
         optionOffsetY = -32.0f;
-        this->focusMovementTimer = 0;
+        this->focusTimer = 0;
         if (!this->isFocused)
         {
-            this->orbState = OPTION_UNFOCUSING;
+            this->optionState = OPTION_UNFOCUSING;
         }
         else
         {
             break;
         }
-
-    CASE_ORB_UNFOCUSING:
+        // fallthrough
     case OPTION_UNFOCUSING:
-        this->focusMovementTimer++;
+    CASE_OPTION_UNFOCUSING:
+        this->focusTimer++;
 
-        intermediateFloat = (f32)this->focusMovementTimer / 8.0f;
+        intermediateFloat = (f32)this->focusTimer / FOCUS_DELAY;
         optionOffsetY = (32.0f * intermediateFloat) + -32.0f;
         intermediateFloat *= intermediateFloat;
         intermediateFloat = 1.0f - intermediateFloat;
         optionOffsetX = -16.0f * intermediateFloat + 24.0f;
-        if (this->focusMovementTimer >= 8)
+        if (this->focusTimer >= FOCUS_DELAY)
         {
-            this->orbState = OPTION_UNFOCUSED;
+            this->optionState = OPTION_UNFOCUSED;
         }
         if (this->isFocused)
         {
-            this->orbState = OPTION_FOCUSING;
-            this->focusMovementTimer = 8 - (i32)this->focusMovementTimer;
-            goto CASE_ORB_FOCUSING;
+            this->optionState = OPTION_FOCUSING;
+            this->focusTimer = FOCUS_DELAY - (i32)this->focusTimer;
+            goto CASE_OPTION_FOCUSING;
         }
     }
 
@@ -1181,12 +1178,12 @@ static ChainCallbackResult Player_OnUpdate(Player *player)
     }
     g_AnmManager->RunAnm(&player->vm);
     UpdatePlayerBullets(player);
-    if (player->orbState != OPTION_HIDDEN)
+    if (player->optionState != OPTION_HIDDEN)
     {
         g_AnmManager->RunAnm(&player->optionVms[0]);
         g_AnmManager->RunAnm(&player->optionVms[1]);
     }
-    player->positionOfLastEnemyHit = D3DXVECTOR3(-999.0f, -999.0f, 0.0f);
+    player->homingPosition = D3DXVECTOR3(FLOAT_NOT_SET_VAL, FLOAT_NOT_SET_VAL, 0.0f);
     UpdateFireBulletsTimer(player);
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
@@ -1204,7 +1201,7 @@ static ChainCallbackResult Player_OnDraw(Player *player)
     if (!g_GameManager.isInRetryMenu)
     {
         g_AnmManager->Draw2D(&player->vm);
-        if (player->orbState != OPTION_HIDDEN &&
+        if (player->optionState != OPTION_HIDDEN &&
             (player->playerState == PLAYER_STATE_ALIVE || player->playerState == PLAYER_STATE_INVULNERABLE))
         {
             player->optionVms[0].pos = player->optionPosition[0];
@@ -1302,7 +1299,7 @@ static ZunResult Player_AddedCallback(Player *player)
     player->fireBulletFocusCallback = player->characterData.fireBulletFocusCallback;
     player->playerState = PLAYER_STATE_SPAWNING;
     player->stateTimer = 120;
-    player->orbState = OPTION_HIDDEN;
+    player->optionState = OPTION_HIDDEN;
     g_AnmManager->SetScript(&player->optionVms[0], ANM_SCRIPT_PLAYER_OPTION_LEFT);
     g_AnmManager->SetScript(&player->optionVms[1], ANM_SCRIPT_PLAYER_OPTION_RIGHT);
     {

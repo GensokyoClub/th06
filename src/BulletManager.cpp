@@ -337,7 +337,7 @@ u32 BulletManager::SpawnSingleBullet(EnemyShooter *bulletProps, i32 bulletIdx1, 
 
     if (bullet->exFlags & EX_ACCELERATION)
     {
-        if (bulletProps->exFloats[1] <= -999.0f)
+        if (bulletProps->exFloats[1] <= FLOAT_NOT_SET_VAL)
         {
             sincosmul(&bullet->exAcceleration, bulletAngle, bulletProps->exFloats[0]);
         }

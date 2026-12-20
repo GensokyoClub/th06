@@ -191,6 +191,8 @@ ZUN_ASSERT_TYPE(PowerData, 0xc, 4);
 #define PLAYER_SHOT_TIMER_COUNT 2
 #define MAX_PLAYER_OPTION_COUNT 2
 
+#define FOCUS_DELAY 8
+
 enum PlayerBulletSpawnIndex
 {
     BULLET_SPAWN_PLAYER = 0,
@@ -238,17 +240,20 @@ struct Player
     i32 bulletGracePeriod;
     i8 playerState;
     u8 unk_9e1;
-    i8 orbState;
+    i8 optionState;
     i8 isFocused;
     u8 particleTimer;
     alignment_padding(0x3);
-    ZunTimer focusMovementTimer;
+    ZunTimer focusTimer;
     CharacterData characterData;
     PlayerDirection playerDirection;
     Float2 previousSpeed;
     i16 previousFrameInput;
     alignment_padding(0x2);
-    D3DXVECTOR3 positionOfLastEnemyHit;
+
+#define TRACKED_POSITION_SET(pos) ((pos) > -100.0f)
+
+    D3DXVECTOR3 homingPosition;
     PlayerBullet bullets[MAX_PLAYER_BULLETS];
     ZunTimer fireBulletTimer;
     ZunTimer stateTimer;

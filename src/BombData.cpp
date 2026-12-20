@@ -81,9 +81,9 @@ void BombReimuACalc(Player *player)
         {
             if (player->bomb.timer.HasTicked())
             {
-                if (player->positionOfLastEnemyHit.x > -100.0f)
+                if (TRACKED_POSITION_SET(player->homingPosition.x))
                 {
-                    bombPivot = player->positionOfLastEnemyHit;
+                    bombPivot = player->homingPosition;
                 }
                 else
                 {

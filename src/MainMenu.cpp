@@ -41,7 +41,7 @@ ZunResult LoadReplayMenu(MainMenu *menu);
 ZunResult LoadDiffCharSelect(MainMenu *s);
 
 static CursorMovement MoveCursor(MainMenu *menu, i32 menuLength);
-static void SwapMapping(MainMenu *menu, ControllerButton btnPressed, ControllerButton oldMapping, BOOL unk);
+static void SwapMapping(MainMenu *menu, ControllerButton newMapping, ControllerButton oldMapping, BOOL isBindShotSlow);
 static void DrawMenuItem(AnmVm *vm, i32 itemNumber, i32 cursor, D3DCOLOR activeItemColor, D3DCOLOR inactiveItemColor,
                          i32 sprite);
 
@@ -984,42 +984,44 @@ static CursorMovement MoveCursor(MainMenu *menu, i32 menuLength)
     return CURSOR_DONT_MOVE;
 }
 
-static void SwapMapping(MainMenu *menu, ControllerButton btnPressed, ControllerButton oldMapping, BOOL unk)
+// Exchanges new binds with old ones unless setting either Shoot or Slow
+// because binding them to the same button is used for ShotSlow effect
+static void SwapMapping(MainMenu *menu, ControllerButton newMapping, ControllerButton oldMapping, BOOL isBindShotSlow)
 {
-    if (!unk && menu->controlMapping.shootButton == btnPressed)
+    if (!isBindShotSlow && menu->controlMapping.shootButton == newMapping)
     {
         menu->controlMapping.shootButton = oldMapping;
     }
-    if (menu->controlMapping.bombButton == btnPressed)
+    if (menu->controlMapping.bombButton == newMapping)
     {
         menu->controlMapping.bombButton = oldMapping;
     }
-    if (!unk && menu->controlMapping.focusButton == btnPressed)
+    if (!isBindShotSlow && menu->controlMapping.focusButton == newMapping)
     {
         menu->controlMapping.focusButton = oldMapping;
     }
-    if (menu->controlMapping.upButton == btnPressed)
+    if (menu->controlMapping.upButton == newMapping)
     {
         menu->controlMapping.upButton = oldMapping;
     }
-    if (menu->controlMapping.downButton == btnPressed)
+    if (menu->controlMapping.downButton == newMapping)
     {
         menu->controlMapping.downButton = oldMapping;
     }
-    if (menu->controlMapping.leftButton == btnPressed)
+    if (menu->controlMapping.leftButton == newMapping)
     {
         menu->controlMapping.leftButton = oldMapping;
     }
-    if (menu->controlMapping.rightButton == btnPressed)
+    if (menu->controlMapping.rightButton == newMapping)
     {
         menu->controlMapping.rightButton = oldMapping;
     }
-    if (menu->controlMapping.menuButton == btnPressed)
+    if (menu->controlMapping.menuButton == newMapping)
     {
         menu->controlMapping.menuButton = oldMapping;
     }
 #if BUILT_SINCE(102)
-    if (menu->controlMapping.skipButton == btnPressed)
+    if (menu->controlMapping.skipButton == newMapping)
     {
         menu->controlMapping.skipButton = oldMapping;
     }

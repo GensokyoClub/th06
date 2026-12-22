@@ -249,7 +249,7 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
         if (menu->stateTimer >= 32)
         {
 #if BUILT_SINCE(102)
-            static ControllerButton g_LastJoystickInput = TH_BUTTON_DOWN; // why???
+            static ControllerButton g_LastJoystickInput = 32; // 32: impossible index, no button held
 
             u8 *controllerData = Controller::GetControllerState();
             ControllerButton idx;

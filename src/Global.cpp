@@ -492,6 +492,7 @@ u16 Controller::GetControllerInput(u16 buttons)
 
         ac = SetButtonFromControllerInputs(&buttons, g_ControllerMapping.shootButton, TH_BUTTON_SHOOT, aa.dwButtons);
 
+        // EoSD has shot slow but implements it by mapping shoot/focus to the same button instead of via a setting
         if (g_ControllerMapping.shootButton != g_ControllerMapping.focusButton)
         {
             SetButtonFromControllerInputs(&buttons, g_ControllerMapping.focusButton, TH_BUTTON_FOCUS, aa.dwButtons);
@@ -500,21 +501,21 @@ u16 Controller::GetControllerInput(u16 buttons)
         {
             if (ac != 0)
             {
-                if (g_FocusTimer < 16)
+                if (g_FocusTimer < FOCUS_DELAY * 2)
                 {
                     g_FocusTimer++;
                 }
 
-                if (g_FocusTimer >= 8)
+                if (g_FocusTimer >= FOCUS_DELAY)
                 {
                     buttons |= TH_BUTTON_FOCUS;
                 }
             }
             else
             {
-                if (g_FocusTimer > 8)
+                if (g_FocusTimer > FOCUS_DELAY)
                 {
-                    g_FocusTimer -= 8;
+                    g_FocusTimer -= FOCUS_DELAY;
                 }
                 else
                 {
@@ -556,6 +557,8 @@ u16 Controller::GetControllerInput(u16 buttons)
 
         buttons |= JOYSTICK_MASK_PRESSED(TH_BUTTON_SHOOT, g_ControllerMapping.shootButton, aa.dwButtons);
         buttons |= JOYSTICK_MASK_PRESSED(TH_BUTTON_BOMB, g_ControllerMapping.bombButton, aa.dwButtons);
+
+        // EoSD has shot slow but implements it by mapping shoot/focus to the same button instead of via a setting
         if (g_ControllerMapping.shootButton != g_ControllerMapping.focusButton)
         {
             buttons |= JOYSTICK_MASK_PRESSED(TH_BUTTON_FOCUS, g_ControllerMapping.focusButton, aa.dwButtons);
@@ -563,7 +566,7 @@ u16 Controller::GetControllerInput(u16 buttons)
         else if (aa.dwButtons & g_ControllerMapping.focusButton)
         {
             g_FocusTimer++;
-            if (g_FocusTimer >= 8)
+            if (g_FocusTimer >= FOCUS_DELAY)
             {
                 buttons |= TH_BUTTON_FOCUS;
             }
@@ -642,6 +645,7 @@ u16 Controller::GetControllerInput(u16 buttons)
             SetButtonFromDirectInputJoystate(&buttons, CONTROLLER_MAPPING.bombButton, TH_BUTTON_BOMB, a0.rgbButtons);
 #endif
 
+            // EoSD has shot slow but implements it by mapping shoot/focus to the same button instead of via a setting
             if (g_ControllerMapping.shootButton != g_ControllerMapping.focusButton)
             {
                 SetButtonFromDirectInputJoystate(&buttons, CONTROLLER_MAPPING.focusButton, TH_BUTTON_FOCUS,
@@ -651,21 +655,21 @@ u16 Controller::GetControllerInput(u16 buttons)
             {
                 if (a2 != 0)
                 {
-                    if (g_FocusTimer < 16)
+                    if (g_FocusTimer < FOCUS_DELAY * 2)
                     {
                         g_FocusTimer++;
                     }
 
-                    if (g_FocusTimer >= 8)
+                    if (g_FocusTimer >= FOCUS_DELAY)
                     {
                         buttons |= TH_BUTTON_FOCUS;
                     }
                 }
                 else
                 {
-                    if (g_FocusTimer > 8)
+                    if (g_FocusTimer > FOCUS_DELAY)
                     {
-                        g_FocusTimer -= 8;
+                        g_FocusTimer -= FOCUS_DELAY;
                     }
                     else
                     {

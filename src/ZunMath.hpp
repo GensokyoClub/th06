@@ -28,7 +28,8 @@ struct FloatRect
 ZUN_ASSERT_SIZE(FloatRect, 0x10);
 
 // The argument is evaluated twice.
-#define ZUN_SQUARE(x) ((x) * (x))
+// No outer parentheses, be careful when using by this.
+#define ZUN_SQUARE(x) (x) * (x)
 
 inline void SetVecCorners(D3DXVECTOR3 *topLeftCorner, D3DXVECTOR3 *bottomRightCorner, const D3DXVECTOR3 *centerPosition,
                           const D3DXVECTOR3 *size)

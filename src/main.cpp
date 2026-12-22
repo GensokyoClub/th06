@@ -200,14 +200,18 @@ static void GameWindow_Present()
     }
 }
 
+#ifndef BINARYMATCHBUILD
+// This fixes the frame limiter bug that prevents booting the game.
+// It is initialized at startup, outside Render, so that Render still matches.
+static f64 g_LastFrameTime = timeGetTime();
+#endif
+
+// FUNCTION: th07_001 0x4237C0
 RenderResult GameWindow::Render()
 {
     static i32 g_TickCountToEffectiveFramerate;
 #ifdef BINARYMATCHBUILD
     static f64 g_LastFrameTime;
-#else
-    // This fixes the frame limiter bug that prevents booting the game
-    static f64 g_LastFrameTime = timeGetTime();
 #endif
 
     i32 res;

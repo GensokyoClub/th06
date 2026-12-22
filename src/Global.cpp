@@ -37,7 +37,7 @@ Chain g_FuncChain;
 #if BUILT_SINCE(102g) || BUILT_BEFORE(101)
 JOYCAPS g_JoystickDevCaps;
 #endif
-u16 g_FocusTimer;
+u16 g_ShotSlowTimer;
 u16 g_PreviousFrameKeys;
 u16 g_IsEigthFrameInput;
 u16 g_CountFramesInputsWereHeld;
@@ -501,25 +501,25 @@ u16 Controller::GetControllerInput(u16 buttons)
         {
             if (ac != 0)
             {
-                if (g_FocusTimer < FOCUS_DELAY * 2)
+                if (g_ShotSlowTimer < FOCUS_DELAY * 2)
                 {
-                    g_FocusTimer++;
+                    g_ShotSlowTimer++;
                 }
 
-                if (g_FocusTimer >= FOCUS_DELAY)
+                if (g_ShotSlowTimer >= FOCUS_DELAY)
                 {
                     buttons |= TH_BUTTON_FOCUS;
                 }
             }
             else
             {
-                if (g_FocusTimer > FOCUS_DELAY)
+                if (g_ShotSlowTimer > FOCUS_DELAY)
                 {
-                    g_FocusTimer -= FOCUS_DELAY;
+                    g_ShotSlowTimer -= FOCUS_DELAY;
                 }
                 else
                 {
-                    g_FocusTimer = 0;
+                    g_ShotSlowTimer = 0;
                 }
             }
         }
@@ -565,15 +565,15 @@ u16 Controller::GetControllerInput(u16 buttons)
         }
         else if (aa.dwButtons & g_ControllerMapping.focusButton)
         {
-            g_FocusTimer++;
-            if (g_FocusTimer >= FOCUS_DELAY)
+            g_ShotSlowTimer++;
+            if (g_ShotSlowTimer >= FOCUS_DELAY)
             {
                 buttons |= TH_BUTTON_FOCUS;
             }
         }
         else
         {
-            g_FocusTimer = 0;
+            g_ShotSlowTimer = 0;
         }
         buttons |= JOYSTICK_MASK_PRESSED(TH_BUTTON_MENU, g_ControllerMapping.menuButton, aa.dwButtons);
         buttons |= JOYSTICK_MASK_PRESSED(TH_BUTTON_UP, g_ControllerMapping.upButton, aa.dwButtons);
@@ -655,25 +655,25 @@ u16 Controller::GetControllerInput(u16 buttons)
             {
                 if (a2 != 0)
                 {
-                    if (g_FocusTimer < FOCUS_DELAY * 2)
+                    if (g_ShotSlowTimer < FOCUS_DELAY * 2)
                     {
-                        g_FocusTimer++;
+                        g_ShotSlowTimer++;
                     }
 
-                    if (g_FocusTimer >= FOCUS_DELAY)
+                    if (g_ShotSlowTimer >= FOCUS_DELAY)
                     {
                         buttons |= TH_BUTTON_FOCUS;
                     }
                 }
                 else
                 {
-                    if (g_FocusTimer > FOCUS_DELAY)
+                    if (g_ShotSlowTimer > FOCUS_DELAY)
                     {
-                        g_FocusTimer -= FOCUS_DELAY;
+                        g_ShotSlowTimer -= FOCUS_DELAY;
                     }
                     else
                     {
-                        g_FocusTimer = 0;
+                        g_ShotSlowTimer = 0;
                     }
                 }
             }

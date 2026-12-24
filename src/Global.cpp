@@ -8,9 +8,9 @@ namespace th06
 namespace Controller
 {
 static u32 SetButtonFromControllerInputs(u16 *outButtons, ControllerButton controllerButtonToTest,
-                                         TouhouButton touhouButton, u32 inputButtons);
+                                         ButtonMask buttonMask, u32 inputButtons);
 static u32 SetButtonFromDirectInputJoystate(u16 *outButtons, ControllerButton controllerButtonToTest,
-                                            TouhouButton touhouButton, u8 *inputButtons);
+                                            ButtonMask buttonMask, u8 *inputButtons);
 } // namespace Controller
 
 // clang-format off
@@ -724,7 +724,7 @@ u16 Controller::GetControllerInput(u16 buttons)
 #undef CONTROLLER_MAPPING
 
 u32 Controller::SetButtonFromDirectInputJoystate(u16 *outButtons, ControllerButton controllerButtonToTest,
-                                                 TouhouButton touhouButton, u8 *inputButtons)
+                                                 ButtonMask buttonMask, u8 *inputButtons)
 {
     if (IS_INVALID_BUTTON(controllerButtonToTest))
     {
@@ -732,9 +732,9 @@ u32 Controller::SetButtonFromDirectInputJoystate(u16 *outButtons, ControllerButt
     }
 
 #if BUILT_SINCE(102)
-    *outButtons |= (inputButtons[controllerButtonToTest] & 0x80 ? touhouButton & TH_BUTTON_ANY : 0);
+    *outButtons |= (inputButtons[controllerButtonToTest] & 0x80 ? buttonMask & TH_BUTTON_ANY : 0);
 
-    return inputButtons[controllerButtonToTest] & 0x80 ? touhouButton & TH_BUTTON_ANY : 0;
+    return inputButtons[controllerButtonToTest] & 0x80 ? buttonMask & TH_BUTTON_ANY : 0;
 #else
     i32 buttonIndex;
     for (buttonIndex = 0; buttonIndex < 32; buttonIndex++, controllerButtonToTest >>= 1)
@@ -751,14 +751,14 @@ u32 Controller::SetButtonFromDirectInputJoystate(u16 *outButtons, ControllerButt
         return 0;
     }
 #endif
-    *outButtons |= (inputButtons[buttonIndex] & 0x80 ? touhouButton & TH_BUTTON_ANY : 0);
+    *outButtons |= (inputButtons[buttonIndex] & 0x80 ? buttonMask & TH_BUTTON_ANY : 0);
 
-    return inputButtons[buttonIndex] & 0x80 ? touhouButton & TH_BUTTON_ANY : 0;
+    return inputButtons[buttonIndex] & 0x80 ? buttonMask & TH_BUTTON_ANY : 0;
 #endif
 }
 
 u32 Controller::SetButtonFromControllerInputs(u16 *outButtons, ControllerButton controllerButtonToTest,
-                                              TouhouButton touhouButton, u32 inputButtons)
+                                              ButtonMask buttonMask, u32 inputButtons)
 {
     if (controllerButtonToTest < 0)
     {
@@ -767,9 +767,9 @@ u32 Controller::SetButtonFromControllerInputs(u16 *outButtons, ControllerButton 
 
     u32 mask = 1 << controllerButtonToTest;
 
-    *outButtons |= (inputButtons & mask ? touhouButton & TH_BUTTON_ANY : 0);
+    *outButtons |= (inputButtons & mask ? buttonMask & TH_BUTTON_ANY : 0);
 
-    return inputButtons & mask ? touhouButton & TH_BUTTON_ANY : 0;
+    return inputButtons & mask ? buttonMask & TH_BUTTON_ANY : 0;
 }
 
 // This is for rebinding keys

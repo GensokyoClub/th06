@@ -18,7 +18,7 @@
 
     LASERS:
     {
-        delayTimerValue, delayTimerIdx,
+        delayTimerValue, laserIdx,
         spawnOffset, size,
         angle, speed,
         damage,
@@ -498,7 +498,7 @@ ShtEntry g_ReimuALevel8[] = {
     },
 };
 
-PowerData g_PowerDataReimuA[] = {
+ShtLevel g_LevelDataReimuA[] = {
     {ARRAY_SIZE(g_ReimuALevel0), LEVEL_1, g_ReimuALevel0},
     {ARRAY_SIZE(g_ReimuALevel1), LEVEL_2, g_ReimuALevel1},
     {ARRAY_SIZE(g_ReimuALevel2), LEVEL_3, g_ReimuALevel2},
@@ -964,7 +964,7 @@ ShtEntry g_ReimuBLevel8[] = {
     },
 };
 
-PowerData g_PowerDataReimuB[] = {
+ShtLevel g_LevelDataReimuB[] = {
     {ARRAY_SIZE(g_ReimuBLevel0), LEVEL_1, g_ReimuBLevel0},
     {ARRAY_SIZE(g_ReimuBLevel1), LEVEL_2, g_ReimuBLevel1},
     {ARRAY_SIZE(g_ReimuBLevel2), LEVEL_3, g_ReimuBLevel2},
@@ -1397,7 +1397,7 @@ ShtEntry g_MarisaALevel8[] = {
     },
 };
 
-PowerData g_PowerDataMarisaA[] = {
+ShtLevel g_LevelDataMarisaA[] = {
     {ARRAY_SIZE(g_MarisaALevel0), LEVEL_1, g_MarisaALevel0},
     {ARRAY_SIZE(g_MarisaALevel1), LEVEL_2, g_MarisaALevel1},
     {ARRAY_SIZE(g_MarisaALevel2), LEVEL_3, g_MarisaALevel2},
@@ -1724,7 +1724,7 @@ ShtEntry g_MarisaBLevel8[] = {
     },
 };
 
-PowerData g_PowerDataMarisaB[] = {
+ShtLevel g_LevelDataMarisaB[] = {
     {ARRAY_SIZE(g_MarisaBLevel0), LEVEL_1, g_MarisaBLevel0},
     {ARRAY_SIZE(g_MarisaBLevel1), LEVEL_2, g_MarisaBLevel1},
     {ARRAY_SIZE(g_MarisaBLevel2), LEVEL_3, g_MarisaBLevel2},

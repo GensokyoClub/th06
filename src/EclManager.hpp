@@ -103,13 +103,13 @@ struct EclRawInstrLaserArgs
 };
 ZUN_ASSERT_TYPE(EclRawInstrLaserArgs, 0x34, 4);
 
-struct EclRawInstrSpellcardEffectArgs
+struct EclRawInstrOrbitEffectArgs
 {
     i32 colorId;
     D3DXVECTOR3 direction;
     f32 radius;
 };
-ZUN_ASSERT_TYPE(EclRawInstrSpellcardEffectArgs, 0x14, 4);
+ZUN_ASSERT_TYPE(EclRawInstrOrbitEffectArgs, 0x14, 4);
 
 struct EclRawInstrLaserOffsetArgs
 {
@@ -271,7 +271,7 @@ enum EclOpcode
     ECL_OPCODE_ANM_SET_SLOT,
     ECL_OPCODE_ANM_DEATH_EFFECTS,
     ECL_OPCODE_BOSS_SET,
-    ECL_OPCODE_SPELLCARD_EFFECT,
+    ECL_OPCODE_ORBIT_EFFECT,
     ECL_OPCODE_ENEMY_SET_HITBOX,
     ECL_OPCODE_ENEMY_FLAG_COLLISION,
     ECL_OPCODE_ENEMY_FLAG_CAN_TAKE_DAMAGE,

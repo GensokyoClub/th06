@@ -8,8 +8,8 @@ th06::AsciiManager_AddedCallback,0x4013a0,0x6e,__stdcall,,i32,AsciiManager*
 th06::AsciiManager::InitializeVms,0x401410,0xb9,__thiscall,,void,AsciiManager*
 th06::AsciiManager_DeletedCallback,0x4014d0,0x2e,__stdcall,,ZunResult,AsciiManager*
 th06::AsciiManager_CutChain,0x401500,0x23,__stdcall,,void
-th06::AsciiManager::AddString,0x401530,0x115,__thiscall,,void,AsciiManager*,D3DXVECTOR3*,char*
-th06::AsciiManager::AddFormatText,0x401650,0x5a,__stdcall,varargs,void,AsciiManager*,D3DXVECTOR3*,char*
+th06::AsciiManager::Print,0x401530,0x115,__thiscall,,void,AsciiManager*,D3DXVECTOR3*,char*
+th06::AsciiManager::Printf,0x401650,0x5a,__stdcall,varargs,void,AsciiManager*,D3DXVECTOR3*,char*
 th06::AsciiManager::DrawStrings,0x4016b0,0x281,__thiscall,,void,AsciiManager*
 th06::AsciiManager::CreateScorePopup,0x401940,0x11c,__thiscall,,void,AsciiManager*,D3DXVECTOR3*,i32,unsigned long
 th06::AsciiManager::CreateStarPopup,0x401a60,0x11e,__thiscall,,void,AsciiManager*,D3DXVECTOR3*,i32,unsigned long
@@ -17,8 +17,8 @@ th06::StageMenu::OnUpdateGameMenu,0x401b80,0xb9d,__thiscall,,i32,StageMenu*
 th06::StageMenu::OnDrawGameMenu,0x402740,0x126,__thiscall,,void,StageMenu*
 th06::StageMenu::OnUpdateRetryMenu,0x402870,0x7ce,__thiscall,,i32,StageMenu*
 th06::StageMenu::OnDrawRetryMenu,0x403060,0x17c,__thiscall,,void,StageMenu*
-th06::AsciiManager::DrawPopupsWithHwVertexProcessing,0x4031e0,0x1cc,__thiscall,,void,AsciiManager*
-th06::AsciiManager::DrawPopupsWithoutHwVertexProcessing,0x4033b0,0x1cc,__thiscall,,void,AsciiManager*
+th06::AsciiManager::DrawPopupsHwVertex,0x4031e0,0x1cc,__thiscall,,void,AsciiManager*
+th06::AsciiManager::DrawPopups,0x4033b0,0x1cc,__thiscall,,void,AsciiManager*
 th06::AnmVmBase::Initialize,0x403580,0xee,__thiscall,,void,AnmVm*
 D3DXMatrixIdentity,0x403670,0xa7,__cdecl,,_D3DMATRIX*,_D3DMATRIX*
 th06::AnmVm::AnmVm,0x403720,0x68,__thiscall,,void,AnmVm*
@@ -82,7 +82,7 @@ th06::EffectManager::Reset,0x40e340,0x19,__thiscall,,void,EffectManager*
 th06::Effect_RandomSpray,0x40e360,0x24d,default,,i32,Effect*
 th06::Effect_RandomSprayLarge,0x40e5b0,0x259,default,,i32,Effect*
 th06::Effect_Move,0x40e810,0x10f,default,,i32,Effect*
-th06::Effect_SpellOrbit,0x40e920,0x2e1,default,,i32,Effect*
+th06::Effect_BossOrbit,0x40e920,0x2e1,default,,i32,Effect*
 th06::Effect_RandomAttract,0x40ec10,0x1a0,default,,i32,Effect*
 th06::Effect_RandomAttractSlow,0x40edb0,0x1a0,default,,i32,Effect*
 th06::EffectManager::SpawnParticles,0x40ef50,0x1ae,__thiscall,,Effect*,EffectManager*,i32,D3DXVECTOR3*,i32,D3DCOLOR
@@ -106,7 +106,7 @@ th06::EnemyManager::Initialize,0x410e30,0x35b,__thiscall,,void,EnemyManager*
 th06::EnemyManager::EnemyManager,0x411190,0xaa,__thiscall,,EnemyManager*,EnemyManager*
 th06::Enemy::Enemy,0x411240,0x147,__thiscall,,AnmVm*,Enemy*
 th06::EnemyManager::SpawnEnemy,0x411390,0x122,__thiscall,,Enemy*,EnemyManager*,i32,D3DXVECTOR3*,i16,i16,i32
-th06::ResetSpellEffects,0x4114c0,0x6e,default,,void,Enemy*
+th06::ResetOrbitEffects,0x4114c0,0x6e,default,,void,Enemy*
 th06::EnemyManager::RunEclTimeline,0x411530,0x833,__thiscall,,void,EnemyManager*
 th06::Enemy::HandleLifeCallback,0x411da0,0x19c,__thiscall,,i32,Enemy*
 th06::Enemy::HandleTimerCallback,0x411f40,0x26f,__thiscall,,i32,Enemy*
@@ -114,7 +114,7 @@ th06::Enemy::Despawn,0x4121b0,0x84,__thiscall,,void,Enemy*
 th06::Enemy::ClampPos,0x412240,0xd9,__thiscall,,void,Enemy*
 th06::EnemyManager_RegisterChain,0x412320,0xc0,default,,ZunResult,char*,char*
 th06::EnemyManager_OnUpdate,0x4123e0,0xa5f,default,,ChainCallbackResult,EnemyManager*
-th06::UpdateSpellEffects,0x412e50,0xbd,default,,void,Enemy*
+th06::UpdateOrbitEffects,0x412e50,0xbd,default,,void,Enemy*
 th06::EnemyManager_OnDraw,0x412f10,0x304,default,,ChainCallbackResult,EnemyManager*
 th06::EnemyManager_AddedCallback,0x413220,0xff,__stdcall,,ZunResult,EnemyManager*
 th06::EnemyManager_DeletedCallback,0x413320,0x21,default,,ZunResult,EnemyManager*
@@ -132,8 +132,8 @@ th06::BulletManager::SpawnLaserPattern,0x414670,0x27b,__thiscall,,Laser*,BulletM
 th06::BulletManager_RegisterChain,0x4148f0,0xd3,default,,ZunResult,char*
 th06::BulletManager_OnUpdate,0x4149d0,0x1b10,default,,ChainCallbackResult,BulletManager*
 th06::BulletManager_OnDraw,0x416500,0x647,default,,ChainCallbackResult,BulletManager*
-th06::DrawBullet,0x416b50,0xea,default,,void,Bullet*
-th06::DrawBulletNoHwVertex,0x416c50,0xf4,default,,void,Bullet*
+th06::DrawBulletHwVertex,0x416b50,0xea,default,,void,Bullet*
+th06::DrawBullet,0x416c50,0xf4,default,,void,Bullet*
 th06::BulletManager_AddedCallback,0x416d60,0x509,__stdcall,,ZunResult,BulletManager*
 th06::BulletManager_DeletedCallback,0x417270,0x31,default,,ZunResult,BulletManager*
 th06::BulletManager_CutChain,0x4172b0,0x23,default,,void
@@ -303,7 +303,7 @@ th06::MusicRoom_DeletedCallback,0x425d97,0x6c,__cdecl,,ZunResult,MusicRoom*
 th06::Player::Player,0x425e10,0x1e8,__thiscall,,Player*,Player*
 th06::BombInfo::BombInfo,0x426000,0xc2,__thiscall,,BombInfo*,BombInfo*
 th06::FireBulletReimuA,0x4260d0,0x22,default,,FireBulletResult,Player*,PlayerBullet*,u32,u32
-th06::FireSingleBullet,0x426100,0x31b,default,,FireBulletResult,Player*,PlayerBullet*,i32,i32,PowerData*
+th06::FireSingleBullet,0x426100,0x31b,default,,FireBulletResult,Player*,PlayerBullet*,i32,i32,ShtLevel*
 th06::FireBulletReimuB,0x426420,0x22,default,,FireBulletResult,Player*,PlayerBullet*,u32,u32
 th06::FireBulletMarisaA,0x426450,0x22,default,,FireBulletResult,Player*,PlayerBullet*,u32,u32
 th06::FireBulletMarisaB,0x426480,0x22,default,,FireBulletResult,Player*,PlayerBullet*,u32,u32
@@ -423,14 +423,14 @@ th06::MainMenu_OnUpdate,0x43579f,0x1d31,__stdcall,,ChainCallbackResult,MainMenu*
 th06::MoveCursor,0x43753c,0x136,default,,i32,MainMenu*,i32
 th06::SwapMapping,0x437672,0x131,default,,void,MainMenu*,u16,u16,i32
 th06::DrawMenuItem,0x4377a3,0xff,__stdcall,,void,AnmVm*,i32,i32,unsigned long,unsigned long,i32
-th06::MainMenu::BeginStartup,0x4378a2,0x142,__thiscall,,ZunResult,MainMenu*
-th06::MainMenu::WeirdSecondInputCheck,0x4379e4,0x15d,__thiscall,,i32,MainMenu*
-th06::MainMenu::DrawStartMenu,0x437b41,0x68b,__thiscall,,ZunResult,MainMenu*
-th06::MainMenu::ReplayHandling,0x4381ec,0x9d5,__thiscall,,i32,MainMenu*
-th06::MainMenu::DrawReplayMenu,0x438bc1,0x337,__thiscall,,ZunResult,MainMenu*
+th06::MainMenu::LoadTitleScreen,0x4378a2,0x142,__thiscall,,ZunResult,MainMenu*
+th06::MainMenu::OnUpdateTitleScreen,0x4379e4,0x15d,__thiscall,,i32,MainMenu*
+th06::MainMenu::OnUpdateMainMenu,0x437b41,0x68b,__thiscall,,ZunResult,MainMenu*
+th06::MainMenu::OnUpdateReplaySelect,0x4381ec,0x9d5,__thiscall,,i32,MainMenu*
+th06::MainMenu::OnDrawReplaySelect,0x438bc1,0x337,__thiscall,,ZunResult,MainMenu*
 th06::MainMenu::ColorMenuItem,0x438ef8,0x23f,__thiscall,,void,MainMenu*,AnmVm*,i32,i32,i32
 th06::MainMenu::OnUpdateOptionsMenu,0x439137,0x82e,__thiscall,,i32,MainMenu*
-th06::MainMenu::ChoosePracticeLevel,0x439965,0x171,__thiscall,,ZunResult,MainMenu*
+th06::MainMenu::OnDrawDefault,0x439965,0x171,__thiscall,,ZunResult,MainMenu*
 th06::MainMenu_OnDraw,0x439ad6,0x2ca,default,,ChainCallbackResult,MainMenu*
 th06::LoadTitleAnm,0x439da0,0x1e8,__stdcall,,u32,MainMenu*
 th06::LoadDiffCharSelect,0x439f88,0x264,default,,ZunResult,MainMenu*

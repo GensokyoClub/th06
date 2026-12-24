@@ -116,9 +116,9 @@ th06::g_EclExInsn,0x476220,global,4
 th06::g_PatchouliShottypeVars,0x476264,global,48
 th06::g_Effects,0x476298,global,160
 g_RandomItems,0x476338,global,32
-th06::g_EffectsColorWithTextureBlending,0x476358,global,112
-th06::g_EffectsColorWithoutTextureBlending,0x4763c8,global,112
-th06::g_EffectsColor,0x476438,global,4
+th06::g_OrbitEffectsColorWithTextureBlending,0x476358,global,112
+th06::g_OrbitEffectsColorWithoutTextureBlending,0x4763c8,global,112
+th06::g_OrbitEffectsColor,0x476438,global,4
 th06::g_BulletSpawnEffects16Colors,0x476440,global,64
 th06::g_BulletSpawnEffects8Colors,0x476480,global,32
 COLOR1,0x4764A0,global,4
@@ -145,7 +145,7 @@ th06::g_ReimuALevel5,0x476a38,global,252
 th06::g_ReimuALevel6,0x476b38,global,324
 th06::g_ReimuALevel7,0x476c80,global,324
 th06::g_ReimuALevel8,0x476dc8,global,432
-th06::g_PowerDataReimuA,0x476f78,global,108
+th06::g_LevelDataReimuA,0x476f78,global,108
 th06::g_ReimuBLevel0,0x476fe4,global,36
 th06::g_ReimuBLevel1,0x477008,global,108
 th06::g_ReimuBLevel2,0x477078,global,144
@@ -155,7 +155,7 @@ th06::g_ReimuBLevel5,0x477250,global,252
 th06::g_ReimuBLevel6,0x477350,global,252
 th06::g_ReimuBLevel7,0x477450,global,396
 th06::g_ReimuBLevel8,0x4775e0,global,396
-th06::g_PowerDataReimuB,0x477770,global,108
+th06::g_LevelDataReimuB,0x477770,global,108
 th06::g_MarisaALevel0,0x4777dc,global,36
 th06::g_MarisaALevel1,0x477800,global,108
 th06::g_MarisaALevel2,0x477870,global,180
@@ -165,7 +165,7 @@ th06::g_MarisaALevel5,0x477a98,global,216
 th06::g_MarisaALevel6,0x477b70,global,216
 th06::g_MarisaALevel7,0x477c48,global,324
 th06::g_MarisaALevel8,0x477d90,global,324
-th06::g_PowerDataMarisaA,0x477ed8,global,108
+th06::g_LevelDataMarisaA,0x477ed8,global,108
 th06::g_MarisaBLevel0,0x477f44,global,36
 th06::g_MarisaBLevel1,0x477f68,global,108
 th06::g_MarisaBLevel2,0x477fd8,global,108
@@ -175,7 +175,7 @@ th06::g_MarisaBLevel5,0x478168,global,144
 th06::g_MarisaBLevel6,0x4781f8,global,180
 th06::g_MarisaBLevel7,0x4782b0,global,180
 th06::g_MarisaBLevel8,0x478368,global,252
-th06::g_PowerDataMarisaB,0x478468,global,108
+th06::g_LevelDataMarisaB,0x478468,global,108
 g_AlphabetList,0x4784d4,global,4
 th06::g_CharacterList,0x4784d8,global,24
 g_SpellcardsWeightsList,0x4784f0,global,20

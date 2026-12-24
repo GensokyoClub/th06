@@ -20,7 +20,7 @@ static BombData g_BombData[] = {
 Player g_Player;
 
 static FireBulletResult FireSingleBullet(Player *player, PlayerBullet *bullet, i32 entryIdx, i32 fireTimer,
-                                         PowerData *powerData)
+                                         ShtLevel *powerData)
 {
     while (g_GameManager.currentPower >= powerData->nextPowerThreshold)
     {
@@ -31,12 +31,12 @@ static FireBulletResult FireSingleBullet(Player *player, PlayerBullet *bullet, i
 
     if (shtEntry->bulletType == PLAYER_LASER)
     {
-        i32 delayTimerIdx = shtEntry->delay;
-        if ((i32)player->shotTimer[delayTimerIdx] == 0)
+        i32 laserIdx = shtEntry->delay;
+        // Timer is 0, laser can be re-shot
+        if ((i32)player->laserTimers[laserIdx] == 0)
         {
-            player->shotTimer[delayTimerIdx] = shtEntry->fireRate;
-
-            bullet->delayTimerIdx = delayTimerIdx;
+            player->laserTimers[laserIdx] = shtEntry->fireRate;
+            bullet->laserIdx = laserIdx;
             bullet->spawnPositionIdx = shtEntry->spawnPositionIdx;
             bullet->offset.x = shtEntry->offset.x;
             bullet->offset.y = shtEntry->offset.y;
@@ -59,7 +59,6 @@ static FireBulletResult FireSingleBullet(Player *player, PlayerBullet *bullet, i
         }
         bullet->position[0] += shtEntry->offset.x;
         bullet->position[1] += shtEntry->offset.y;
-
         bullet->position[2] = 0.495f;
 
         bullet->size.x = shtEntry->size.x;
@@ -95,22 +94,22 @@ static FireBulletResult FireSingleBullet(Player *player, PlayerBullet *bullet, i
 
 static FireBulletResult FireBulletReimuA(Player *player, PlayerBullet *bullet, i32 entryIdx, i32 fireTimer)
 {
-    return FireSingleBullet(player, bullet, entryIdx, fireTimer, g_PowerDataReimuA);
+    return FireSingleBullet(player, bullet, entryIdx, fireTimer, g_LevelDataReimuA);
 }
 
 static FireBulletResult FireBulletReimuB(Player *player, PlayerBullet *bullet, i32 entryIdx, i32 fireTimer)
 {
-    return FireSingleBullet(player, bullet, entryIdx, fireTimer, g_PowerDataReimuB);
+    return FireSingleBullet(player, bullet, entryIdx, fireTimer, g_LevelDataReimuB);
 }
 
 static FireBulletResult FireBulletMarisaA(Player *player, PlayerBullet *bullet, i32 entryIdx, i32 fireTimer)
 {
-    return FireSingleBullet(player, bullet, entryIdx, fireTimer, g_PowerDataMarisaA);
+    return FireSingleBullet(player, bullet, entryIdx, fireTimer, g_LevelDataMarisaA);
 }
 
 static FireBulletResult FireBulletMarisaB(Player *player, PlayerBullet *bullet, i32 entryIdx, i32 fireTimer)
 {
-    return FireSingleBullet(player, bullet, entryIdx, fireTimer, g_PowerDataMarisaB);
+    return FireSingleBullet(player, bullet, entryIdx, fireTimer, g_LevelDataMarisaB);
 }
 
 CharacterData g_CharData[] = {
@@ -177,11 +176,11 @@ static void UpdatePlayerBullets(Player *player)
     f32 vecLength;
     i32 i;
 
-    for (i = 0; i < PLAYER_SHOT_TIMER_COUNT; i++)
+    for (i = 0; i < MAX_PLAYER_LASERS; i++)
     {
-        if ((i32)player->shotTimer[i] != 0)
+        if ((i32)player->laserTimers[i] != 0)
         {
-            player->shotTimer[i]--;
+            player->laserTimers[i]--;
         }
     }
     bullet = &player->bullets[0];
@@ -247,13 +246,15 @@ static void UpdatePlayerBullets(Player *player)
             break;
 
         case PLAYER_LASER:
-            if (player->shotTimer[bullet->delayTimerIdx] == 70)
+            if (player->laserTimers[bullet->laserIdx] == LASER_FADE_OUT_THRESHOLD)
             {
-                bullet->vm.pendingInterrupt = 1;
+                bullet->vm.pendingInterrupt = LASER_FADE_OUT_INTERRUPT;
             }
-            else if (player->shotTimer[bullet->delayTimerIdx] == 1)
+            // Timer values of 1 aren't set manually in EoSD but are
+            // used in PCB trials when a laser should be removed ASAP.
+            else if (player->laserTimers[bullet->laserIdx] == LASER_TIMER_STOP_NEXT_TICK) // 1
             {
-                bullet->vm.pendingInterrupt = 1;
+                bullet->vm.pendingInterrupt = LASER_FADE_OUT_INTERRUPT;
             }
 
             bullet->position = player->optionPosition[OPTION_SPAWN_INDEX(bullet)];
@@ -328,23 +329,23 @@ static void DrawBulletExplosions(Player *player)
 
 static ZunResult UpdateFireBulletsTimer(Player *player)
 {
-    if ((i32)player->fireBulletTimer < 0)
+    if ((i32)player->shotTimer < 0)
     {
         return ZUN_SUCCESS;
     }
 
-    if (player->fireBulletTimer.HasTicked() &&
+    if (player->shotTimer.HasTicked() &&
         (!g_Player.bomb.isActive || g_GameManager.character != MARISA || g_GameManager.shotType != SHOT_TYPE_B))
     {
-        SpawnBullets(player, (i32)player->fireBulletTimer);
+        SpawnBullets(player, (i32)player->shotTimer);
     }
 
-    player->fireBulletTimer++;
+    player->shotTimer++;
 
-    if ((i32)player->fireBulletTimer >= SHOT_TIMER_MAX || player->playerState == PLAYER_STATE_DEAD ||
+    if ((i32)player->shotTimer >= SHOT_TIMER_MAX || player->playerState == PLAYER_STATE_DEAD ||
         player->playerState == PLAYER_STATE_SPAWNING)
     {
-        player->fireBulletTimer = -1;
+        player->shotTimer = -1;
     }
     return ZUN_SUCCESS;
 }
@@ -480,7 +481,7 @@ i32 Player::CalcDamageToEnemy(D3DXVECTOR3 *enemyPosition, D3DXVECTOR3 *enemySize
 #pragma var_order(cancelRegionTopLeft, i, bulletBottomRight, bulletTopLeft, curCancelRegion, cancelRegionBottomRight)
 i32 Player::CheckCollision(D3DXVECTOR3 *position, D3DXVECTOR3 *size)
 {
-    PlayerRect *curCancelRegion;
+    PlayerCancelArea *curCancelRegion;
     D3DXVECTOR3 bulletTopLeft, bulletBottomRight;
     D3DXVECTOR3 cancelRegionTopLeft, cancelRegionBottomRight;
     i32 i;
@@ -497,10 +498,10 @@ i32 Player::CheckCollision(D3DXVECTOR3 *position, D3DXVECTOR3 *size)
         {
             continue;
         }
-        cancelRegionTopLeft.x = curCancelRegion->pos.x - curCancelRegion->size.x / 2.0f;
-        cancelRegionTopLeft.y = curCancelRegion->pos.y - curCancelRegion->size.y / 2.0f;
-        cancelRegionBottomRight.x = curCancelRegion->pos.x + curCancelRegion->size.x / 2.0f;
-        cancelRegionBottomRight.y = curCancelRegion->pos.y + curCancelRegion->size.y / 2.0f;
+        cancelRegionTopLeft.x = curCancelRegion->position.x - curCancelRegion->size.x / 2.0f;
+        cancelRegionTopLeft.y = curCancelRegion->position.y - curCancelRegion->size.y / 2.0f;
+        cancelRegionBottomRight.x = curCancelRegion->position.x + curCancelRegion->size.x / 2.0f;
+        cancelRegionBottomRight.y = curCancelRegion->position.y + curCancelRegion->size.y / 2.0f;
         if (!(cancelRegionTopLeft.x > bulletBottomRight.x || cancelRegionBottomRight.x < bulletTopLeft.x ||
               cancelRegionTopLeft.y > bulletBottomRight.y || cancelRegionBottomRight.y < bulletTopLeft.y))
         {
@@ -526,7 +527,7 @@ i32 Player::CheckCollision(D3DXVECTOR3 *position, D3DXVECTOR3 *size)
 #pragma var_order(cancelRegionTopLeft, i, bulletBottomRight, bulletTopLeft, curCancelRegion, cancelRegionBottomRight)
 i32 Player::CheckGraze(D3DXVECTOR3 *position, D3DXVECTOR3 *size)
 {
-    PlayerRect *curCancelRegion;
+    PlayerCancelArea *curCancelRegion;
     D3DXVECTOR3 bulletTopLeft, bulletBottomRight;
     D3DXVECTOR3 cancelRegionTopLeft, cancelRegionBottomRight;
     i32 i;
@@ -544,10 +545,10 @@ i32 Player::CheckGraze(D3DXVECTOR3 *position, D3DXVECTOR3 *size)
             continue;
         }
 
-        cancelRegionTopLeft.x = curCancelRegion->pos.x - curCancelRegion->size.x / 2.0f;
-        cancelRegionTopLeft.y = curCancelRegion->pos.y - curCancelRegion->size.y / 2.0f;
-        cancelRegionBottomRight.x = curCancelRegion->size.x / 2.0f + curCancelRegion->pos.x;
-        cancelRegionBottomRight.y = curCancelRegion->size.y / 2.0f + curCancelRegion->pos.y;
+        cancelRegionTopLeft.x = curCancelRegion->position.x - curCancelRegion->size.x / 2.0f;
+        cancelRegionTopLeft.y = curCancelRegion->position.y - curCancelRegion->size.y / 2.0f;
+        cancelRegionBottomRight.x = curCancelRegion->size.x / 2.0f + curCancelRegion->position.x;
+        cancelRegionBottomRight.y = curCancelRegion->size.y / 2.0f + curCancelRegion->position.y;
 
         // Bomb clips bullet's hitbox, destroys bullet upon return
         if (!(cancelRegionTopLeft.x > bulletBottomRight.x || cancelRegionBottomRight.x < bulletTopLeft.x ||
@@ -684,23 +685,23 @@ void Player::ScoreGraze(D3DXVECTOR3 *grazedPosition)
 void Player::Die()
 {
     g_EnemyManager.spellcard.isCapturing = false;
-    g_EffectManager.SpawnParticles(PARTICLE_FLASH, &this->position, 1, COLOR_NEONBLUE);
+    g_EffectManager.SpawnParticles(PARTICLE_FLASH, &this->position, 1, COLOR_NEON_BLUE);
     g_EffectManager.SpawnParticles(PARTICLE_SPARK_GREEN, &this->position, 16);
     this->playerState = PLAYER_STATE_DEAD;
     this->stateTimer = 0;
     g_SoundPlayer.PlaySoundId(SOUND_PICHUN);
     g_GameManager.deaths++;
-    for (i32 i = 0; i < PLAYER_SHOT_TIMER_COUNT; i++)
+    for (i32 i = 0; i < MAX_PLAYER_LASERS; i++)
     {
-        this->shotTimer[i] = 2;
+        this->laserTimers[i] = 2;
     }
 }
 
 static void StartFireBulletTimer(Player *player)
 {
-    if ((i32)player->fireBulletTimer < 0)
+    if ((i32)player->shotTimer < 0)
     {
-        player->fireBulletTimer = 0;
+        player->shotTimer = 0;
     }
 }
 
@@ -1183,7 +1184,7 @@ static ChainCallbackResult Player_OnUpdate(Player *player)
         g_AnmManager->RunAnm(&player->optionVms[0]);
         g_AnmManager->RunAnm(&player->optionVms[1]);
     }
-    player->homingPosition = D3DXVECTOR3(FLOAT_NOT_SET_VAL, FLOAT_NOT_SET_VAL, 0.0f);
+    player->homingPosition = D3DXVECTOR3(NOT_SET_VAL, NOT_SET_VAL, 0.0f);
     UpdateFireBulletsTimer(player);
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
@@ -1309,13 +1310,13 @@ static ZunResult Player_AddedCallback(Player *player)
             curBullet->bulletState = PLAYER_BULLET_STATE_INACTIVE;
         }
     }
-    player->fireBulletTimer = -1;
+    player->shotTimer = -1;
     player->bomb.calc = g_BombData[CURRENT_SHOTTYPE()].calc;
     player->bomb.draw = g_BombData[CURRENT_SHOTTYPE()].draw;
     player->bomb.isActive = false;
-    for (i = 0; i < PLAYER_SHOT_TIMER_COUNT; i++)
+    for (i = 0; i < MAX_PLAYER_LASERS; i++)
     {
-        player->shotTimer[i] = 0;
+        player->laserTimers[i] = 0;
     }
     player->speedMultiplierDuringBomb.x = player->speedMultiplierDuringBomb.y = 1.0f;
     player->respawnTimer = 8;

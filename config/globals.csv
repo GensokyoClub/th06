@@ -33,7 +33,7 @@ _g_ReimuALevel5,	0x00476a38
 _g_ReimuALevel6,	0x00476b38
 _g_ReimuALevel7,	0x00476c80
 _g_ReimuALevel8,	0x00476dc8
-_g_PowerDataReimuA,            0x00476f78
+_g_LevelDataReimuA,            0x00476f78
 _g_ReimuBLevel0,	0x00476fe4
 _g_ReimuBLevel1,	0x00477008
 _g_ReimuBLevel2,	0x00477078
@@ -43,7 +43,7 @@ _g_ReimuBLevel5,	0x00477250
 _g_ReimuBLevel6,	0x00477350
 _g_ReimuBLevel7,	0x00477450
 _g_ReimuBLevel8,	0x004775e0
-_g_PowerDataReimuB,            0x00477770
+_g_LevelDataReimuB,            0x00477770
 _g_MarisaALevel0,0x004777dc
 _g_MarisaALevel1,0x00477800
 _g_MarisaALevel2,0x00477870
@@ -53,7 +53,7 @@ _g_MarisaALevel5,0x00477a98
 _g_MarisaALevel6,0x00477b70
 _g_MarisaALevel7,0x00477c48
 _g_MarisaALevel8,0x00477d90
-_g_PowerDataMarisaA,           0x00477ed8
+_g_LevelDataMarisaA,           0x00477ed8
 _g_MarisaBLevel0,0x00477f44
 _g_MarisaBLevel1,0x00477f68
 _g_MarisaBLevel2,0x00477fd8
@@ -63,7 +63,7 @@ _g_MarisaBLevel5,0x00478168
 _g_MarisaBLevel6,0x004781f8
 _g_MarisaBLevel7,0x004782b0
 _g_MarisaBLevel8,0x00478368
-_g_PowerDataMarisaB,           0x00478468
+_g_LevelDataMarisaB,           0x00478468
 _g_AlphabetList,                        0x004784d4
 _g_CharacterList,                       0x004784d8
 _g_SpellcardsWeightsList,               0x004784f0

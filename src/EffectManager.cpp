@@ -56,7 +56,7 @@ EffectCallbackResult Effect_Move(Effect *effect)
 }
 
 #pragma var_order(orbit, sine, rotationMatrix, cosine, orbitAxis)
-EffectCallbackResult Effect_SpellOrbit(Effect *effect)
+EffectCallbackResult Effect_BossOrbit(Effect *effect)
 {
     D3DXVECTOR3 orbit;
     f32 sine;
@@ -168,9 +168,9 @@ EffectInfo g_Effects[] = {
     {ANM_SCRIPT_PARTICLE_SMALL_SPARK_GREEN, Effect_RandomSpray},
     {ANM_SCRIPT_PARTICLE_SMALL_SPARK_BLUE, Effect_RandomSpray},
     {ANM_SCRIPT_PARTICLE_FLASH, NULL},
-    {ANM_SCRIPT_PARTICLE_SPELL_ORBIT, Effect_SpellOrbit},
-    {ANM_SCRIPT_PARTICLE_SPELL_ORBIT, Effect_SpellOrbit},
-    {ANM_SCRIPT_PARTICLE_SPELL_ORBIT, Effect_SpellOrbit},
+    {ANM_SCRIPT_PARTICLE_BOSS_ORBIT, Effect_BossOrbit},
+    {ANM_SCRIPT_PARTICLE_BOSS_ORBIT, Effect_BossOrbit},
+    {ANM_SCRIPT_PARTICLE_BOSS_ORBIT, Effect_BossOrbit},
     {ANM_SCRIPT_EFFECTS_SPELLCARD_BACKGROUND, NULL},
     {ANM_SCRIPT_PARTICLE_GLOW, Effect_RandomAttract},
     {ANM_SCRIPT_PARTICLE_DIM_GLOW, Effect_RandomAttractSlow},

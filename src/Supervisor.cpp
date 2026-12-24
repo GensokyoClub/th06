@@ -50,36 +50,42 @@ ChainCallbackResult Supervisor_OnUpdate(Supervisor *s)
         REINIT_MAINMENU:
             s->curState = SUPERVISOR_STATE_MAINMENU;
             g_Supervisor.d3dDevice->ResourceManagerDiscardBytes(0);
-            if (MainMenu_RegisterChain(FALSE) != ZUN_SUCCESS)
+            if (MainMenu_RegisterChain(LOAD_TITLE_SCREEN) != ZUN_SUCCESS)
             {
                 return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
             }
             break;
+
         case SUPERVISOR_STATE_MAINMENU:
             switch (s->curState)
             {
             case SUPERVISOR_STATE_EXITSUCCESS:
                 return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
+
             case SUPERVISOR_STATE_GAMEMANAGER:
                 if (GameManager_RegisterChain() != ZUN_SUCCESS)
                 {
                     return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
                 }
                 break;
+
             case SUPERVISOR_STATE_EXITERROR:
                 return CHAIN_CALLBACK_RESULT_EXIT_GAME_ERROR;
+
             case SUPERVISOR_STATE_RESULTSCREEN:
                 if (ResultScreen_RegisterChain(false) != ZUN_SUCCESS)
                 {
                     return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
                 }
                 break;
+
             case SUPERVISOR_STATE_MUSICROOM:
                 if (MusicRoom_RegisterChain() != ZUN_SUCCESS)
                 {
                     return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
                 }
                 break;
+
             case SUPERVISOR_STATE_ENDING:
                 GameManager_CutChain();
                 if (Ending_RegisterChain() != ZUN_SUCCESS)
@@ -95,11 +101,13 @@ ChainCallbackResult Supervisor_OnUpdate(Supervisor *s)
             {
             case SUPERVISOR_STATE_EXITSUCCESS:
                 return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
+
             case SUPERVISOR_STATE_MAINMENU:
                 s->curState = SUPERVISOR_STATE_INIT;
                 goto REINIT_MAINMENU;
             }
             break;
+
         case SUPERVISOR_STATE_GAMEMANAGER:
             switch (s->curState)
             {
@@ -120,6 +128,7 @@ ChainCallbackResult Supervisor_OnUpdate(Supervisor *s)
                     return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
                 }
                 break;
+
             case SUPERVISOR_STATE_NEXT_STAGE:
                 GameManager_CutChain();
                 if (GameManager_RegisterChain() != ZUN_SUCCESS)
@@ -134,13 +143,14 @@ ChainCallbackResult Supervisor_OnUpdate(Supervisor *s)
 #endif
                 s->curState = SUPERVISOR_STATE_GAMEMANAGER;
                 break;
-            case SUPERVISOR_STATE_MAINMENU_REPLAY:
+
+            case SUPERVISOR_STATE_RETURN_TO_MAIN_MENU_AFTER_REPLAY:
                 GameManager_CutChain();
                 s->curState = SUPERVISOR_STATE_INIT;
                 SaveReplay(NULL, NULL);
                 s->curState = SUPERVISOR_STATE_MAINMENU;
                 g_Supervisor.d3dDevice->ResourceManagerDiscardBytes(0);
-                if (MainMenu_RegisterChain(true) != ZUN_SUCCESS)
+                if (MainMenu_RegisterChain(LOAD_REPLAY_SELECT) != ZUN_SUCCESS)
                 {
                     return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
                 }
@@ -155,18 +165,21 @@ ChainCallbackResult Supervisor_OnUpdate(Supervisor *s)
                 break;
             }
             break;
+
         case SUPERVISOR_STATE_RESULTSCREEN_FROMGAME:
             switch (s->curState)
             {
             case SUPERVISOR_STATE_EXITSUCCESS:
                 SaveReplay(NULL, NULL);
                 return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
+
             case SUPERVISOR_STATE_MAINMENU:
                 s->curState = SUPERVISOR_STATE_INIT;
                 SaveReplay(NULL, NULL);
                 goto REINIT_MAINMENU;
             }
             break;
+
         case SUPERVISOR_STATE_MUSICROOM:
             switch (s->curState)
             {
@@ -178,14 +191,17 @@ ChainCallbackResult Supervisor_OnUpdate(Supervisor *s)
                 goto REINIT_MAINMENU;
             }
             break;
+
         case SUPERVISOR_STATE_ENDING:
             switch (s->curState)
             {
             case SUPERVISOR_STATE_EXITSUCCESS:
                 return CHAIN_CALLBACK_RESULT_EXIT_GAME_SUCCESS;
+
             case SUPERVISOR_STATE_MAINMENU:
                 s->curState = SUPERVISOR_STATE_INIT;
                 goto REINIT_MAINMENU;
+
             case SUPERVISOR_STATE_RESULTSCREEN_FROMGAME:
                 if (ResultScreen_RegisterChain(true) != ZUN_SUCCESS)
                 {
@@ -360,13 +376,13 @@ static ZunResult SetupDInput(Supervisor *supervisor)
 
 static ZunResult Supervisor_AddedCallback(Supervisor *s)
 {
-    for (i32 i = 0; i < ARRAY_SIZE_SIGNED(s->pbg3Archives); i++)
+    for (i32 i = 0; i < MAX_PBG_ARCHIVES; i++)
     {
         s->pbg3Archives[i] = NULL;
     }
 
     g_Pbg3ArcList = s->pbg3Archives;
-    if (s->LoadPbg3(IN_PBG3_INDEX, TH_IN_DAT_FILE))
+    if (s->LoadPbg3(PBG3_INDEX_IN, TH_IN_DAT_FILE))
     {
         return ZUN_ERROR;
     }
@@ -403,8 +419,8 @@ static ZunResult Supervisor_AddedCallback(Supervisor *s)
     s->forceRedrawFrames = 0;
     g_AnmManager->SetupVertexBuffer();
     TextHelper_CreateTextBuffer();
-    s->ReleasePbg3(IN_PBG3_INDEX);
-    if (g_Supervisor.LoadPbg3(MD_PBG3_INDEX, TH_MD_DAT_FILE))
+    s->ReleasePbg3(PBG3_INDEX_IN);
+    if (g_Supervisor.LoadPbg3(PBG3_INDEX_MD, TH_MD_DAT_FILE))
     {
         return ZUN_ERROR;
     }
@@ -415,7 +431,7 @@ static ZunResult Supervisor_AddedCallback(Supervisor *s)
 static ZunResult Supervisor_DeletedCallback(Supervisor *s)
 {
     g_AnmManager->ReleaseVertexBuffer();
-    for (i32 i = 0; i < ARRAY_SIZE_SIGNED(s->pbg3Archives); i++)
+    for (i32 i = 0; i < MAX_PBG_ARCHIVES; i++)
     {
         s->ReleasePbg3(i);
     }
@@ -515,7 +531,7 @@ static void DrawFpsCounter()
     }
     if (!g_Supervisor.isInEnding)
     {
-        g_AsciiManager.AddString(&D3DXVECTOR3(512.0f, 464.0f, 0.0f), g_FpsCounterBuffer);
+        g_AsciiManager.Print(&D3DXVECTOR3(512.0f, 464.0f, 0.0f), g_FpsCounterBuffer);
     }
 }
 
@@ -660,7 +676,7 @@ ZunResult Supervisor::LoadConfig(const char *path)
     {
         g_Supervisor.cfg.lifeCount = DEFAULT_LIFE_COUNT;
         g_Supervisor.cfg.bombCount = DEFAULT_BOMB_COUNT;
-        g_Supervisor.cfg.colorMode16bit = 0xff;
+        g_Supervisor.cfg.colorMode = CONFIG_COLOR_MODE_NOT_SET;
 #if BUILT_SINCE(102)
         g_Supervisor.cfg.version = CONFIG_VERSION;
         g_Supervisor.cfg.padXAxis = 600;
@@ -678,8 +694,8 @@ ZunResult Supervisor::LoadConfig(const char *path)
             DebugPrint(TH_ERR_NO_WAVE_FILE);
         }
         g_Supervisor.cfg.playSounds = true;
-        g_Supervisor.cfg.defaultDifficulty = NORMAL;
-        g_Supervisor.cfg.windowed = false;
+        g_Supervisor.cfg.lastSelectedDifficulty = NORMAL;
+        g_Supervisor.cfg.windowMode = FULLSCREEN_MODE;
         g_Supervisor.cfg.frameskipConfig = 0;
         g_Supervisor.cfg.controllerMapping = g_ControllerMapping;
         g_GameErrorContext.Log(TH_ERR_CONFIG_NOT_FOUND);
@@ -688,9 +704,9 @@ ZunResult Supervisor::LoadConfig(const char *path)
     {
         g_Supervisor.cfg = *data;
         if (g_Supervisor.cfg.lifeCount >= 5 || g_Supervisor.cfg.bombCount >= 4 ||
-            g_Supervisor.cfg.colorMode16bit >= 2 || g_Supervisor.cfg.musicMode >= 3 ||
-            g_Supervisor.cfg.defaultDifficulty >= 5 || g_Supervisor.cfg.playSounds >= 2 ||
-            g_Supervisor.cfg.windowed >= 2 || g_Supervisor.cfg.frameskipConfig >= 3 ||
+            g_Supervisor.cfg.colorMode >= ENUM_VALUE_COUNT(ConfigColorMode) || g_Supervisor.cfg.musicMode >= ENUM_VALUE_COUNT(MusicMode) ||
+            g_Supervisor.cfg.lastSelectedDifficulty >= DIFFICULTY_COUNT || g_Supervisor.cfg.playSounds >= ENUM_VALUE_COUNT(SfxMode) ||
+            g_Supervisor.cfg.windowMode >= ENUM_VALUE_COUNT(WindowedMode) || g_Supervisor.cfg.frameskipConfig >= 3 ||
 #if BUILT_SINCE(102)
             g_Supervisor.cfg.version != CONFIG_VERSION ||
 #endif
@@ -698,7 +714,7 @@ ZunResult Supervisor::LoadConfig(const char *path)
         {
             g_Supervisor.cfg.lifeCount = DEFAULT_LIFE_COUNT;
             g_Supervisor.cfg.bombCount = DEFAULT_BOMB_COUNT;
-            g_Supervisor.cfg.colorMode16bit = 0xff;
+            g_Supervisor.cfg.colorMode = CONFIG_COLOR_MODE_NOT_SET;
 #if BUILT_SINCE(102)
             g_Supervisor.cfg.version = CONFIG_VERSION;
             g_Supervisor.cfg.padXAxis = 600;
@@ -716,8 +732,8 @@ ZunResult Supervisor::LoadConfig(const char *path)
                 DebugPrint(TH_ERR_NO_WAVE_FILE);
             }
             g_Supervisor.cfg.playSounds = true;
-            g_Supervisor.cfg.defaultDifficulty = NORMAL;
-            g_Supervisor.cfg.windowed = false;
+            g_Supervisor.cfg.lastSelectedDifficulty = NORMAL;
+            g_Supervisor.cfg.windowMode = FULLSCREEN_MODE;
             g_Supervisor.cfg.frameskipConfig = 0;
             g_Supervisor.cfg.controllerMapping = g_ControllerMapping;
             ZERO_MEMORY(&g_Supervisor.cfg.opts);

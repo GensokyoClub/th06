@@ -52,11 +52,11 @@ ChainCallbackResult AsciiManager_OnDrawMenus(AsciiManager *mgr)
     // 0.08 draws popups and menus from a single chain callback.
     if (g_Supervisor.hasD3dHardwareVertexProcessing)
     {
-        mgr->DrawPopupsWithHwVertexProcessing();
+        mgr->DrawPopupsHwVertex();
     }
     else
     {
-        mgr->DrawPopupsWithoutHwVertexProcessing();
+        mgr->DrawPopups();
     }
 #endif
     mgr->DrawStrings();
@@ -71,11 +71,11 @@ ChainCallbackResult AsciiManager_OnDrawPopups(AsciiManager *mgr)
 {
     if (g_Supervisor.hasD3dHardwareVertexProcessing)
     {
-        mgr->DrawPopupsWithHwVertexProcessing();
+        mgr->DrawPopupsHwVertex();
     }
     else
     {
-        mgr->DrawPopupsWithoutHwVertexProcessing();
+        mgr->DrawPopups();
     }
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
@@ -143,7 +143,7 @@ void AsciiManager_CutChain()
     // Since 1.00, this misses the separate popup chain added by the draw split.
 }
 
-void AsciiManager::AddString(D3DXVECTOR3 *position, const char *text)
+void AsciiManager::Print(D3DXVECTOR3 *position, const char *text)
 {
     if (this->numStrings >= ASCII_STRING_COUNT)
     {
@@ -170,14 +170,14 @@ void AsciiManager::AddString(D3DXVECTOR3 *position, const char *text)
     }
 }
 
-void AsciiManager::AddFormatText(D3DXVECTOR3 *position, const char *fmt, ...)
+void AsciiManager::Printf(D3DXVECTOR3 *position, const char *fmt, ...)
 {
     char tmpBuffer[512];
     va_list args;
 
     va_start(args, fmt);
     vsprintf(tmpBuffer, fmt, args);
-    AddString(position, tmpBuffer);
+    this->Print(position, tmpBuffer);
 
     va_end(args);
 }
@@ -201,7 +201,7 @@ void AsciiManager::DrawStrings()
         text = (u8 *)string->text;
         this->fontVm.scaleX = string->scale.x;
         this->fontVm.scaleY = string->scale.y;
-        charWidth = 14.0f * string->scale.x;
+        charWidth = ASCII_FONT_SPACING_DEFAULT * string->scale.x;
         if (guiString != string->isGui)
         {
             guiString = string->isGui;
@@ -635,7 +635,7 @@ i32 StageMenu::OnUpdateRetryMenu()
     if (g_GameManager.isInReplay)
     {
         g_GameManager.isInRetryMenu = false;
-        g_Supervisor.curState = SUPERVISOR_STATE_MAINMENU_REPLAY;
+        g_Supervisor.curState = SUPERVISOR_STATE_RETURN_TO_MAIN_MENU_AFTER_REPLAY;
         g_GameManager.guiScore = g_GameManager.score;
         return 1;
     }
@@ -827,7 +827,7 @@ void StageMenu::OnDrawRetryMenu()
 }
 
 #pragma var_order(currentPopup, j, i, currentDigit, unusedVec3)
-void AsciiManager::DrawPopupsWithHwVertexProcessing()
+void AsciiManager::DrawPopupsHwVertex()
 {
     u8 *currentDigit;
     i32 i;
@@ -880,7 +880,7 @@ void AsciiManager::DrawPopupsWithHwVertexProcessing()
 }
 
 #pragma var_order(currentPopup, j, i, currentDigit, unusedVec3)
-void AsciiManager::DrawPopupsWithoutHwVertexProcessing()
+void AsciiManager::DrawPopups()
 {
     u8 *currentDigit;
     i32 i;

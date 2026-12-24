@@ -32,8 +32,11 @@ enum StageNumber
     ExtraStage,
 };
 
+#define DIFFICULTY_COUNT 5
+#define MAIN_GAME_DIFFICULTY_COUNT (DIFFICULTY_COUNT - 1)
+
 #define STAGE_COUNT 7
-#define MAIN_GAME_STAGE_COUNT (MAIN_GAME_STAGE_COUNT - 1)
+#define MAIN_GAME_STAGE_COUNT (STAGE_COUNT - 1)
 
 #define STAGE_INDEX(num) ((num) - 1)
 

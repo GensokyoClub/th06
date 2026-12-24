@@ -6,20 +6,20 @@
 
 namespace th06
 {
-D3DCOLOR g_EffectsColorWithTextureBlending[] = {
+D3DCOLOR g_OrbitEffectsColorWithTextureBlending[] = {
     0xff000000, 0xff303030, 0xff606060, 0xff500000, 0xff900000, 0xffff2020, 0xff400040,
     0xff800080, 0xffff30ff, 0xff000050, 0xff000090, 0xff2020ff, 0xff203060, 0xff304090,
     0xff3080ff, 0xff005000, 0xff009000, 0xff20ff20, 0xff206000, 0xff409010, 0xff80ff20,
     0xff505000, 0xff909000, 0xffffff20, 0xff603000, 0xff904010, 0xfff08020, 0xffffffff,
 };
 
-D3DCOLOR g_EffectsColorWithoutTextureBlending[] = {
+D3DCOLOR g_OrbitEffectsColorWithoutTextureBlending[] = {
     0xfff0f0f0, 0xfff0f0f0, 0xffffffff, 0xffffe0e0, 0xffffe0e0, 0xffffe0e0, 0xffffe0ff,
     0xffffe0ff, 0xffffe0ff, 0xffe0e0ff, 0xffe0e0ff, 0xffe0e0ff, 0xffe0ffff, 0xffe0ffff,
     0xffe0ffff, 0xffe0ffe0, 0xffe0ffe0, 0xffe0ffe0, 0xffe0ffe0, 0xffe0ffe0, 0xffe0ffe0,
     0xffffffe0, 0xffffffe0, 0xffffffe0, 0xffffe0e0, 0xffffe0e0, 0xffffe0e0, 0xffffffff,
 };
-D3DCOLOR *g_EffectsColor = g_EffectsColorWithTextureBlending;
+D3DCOLOR *g_OrbitEffectsColor = g_OrbitEffectsColorWithTextureBlending;
 
 enum SpawnEffectColors
 {
@@ -337,7 +337,7 @@ u32 BulletManager::SpawnSingleBullet(EnemyShooter *bulletProps, i32 bulletIdx1, 
 
     if (bullet->exFlags & EX_ACCELERATION)
     {
-        if (bulletProps->exFloats[1] <= FLOAT_NOT_SET_VAL)
+        if (bulletProps->exFloats[1] <= NOT_SET_VAL)
         {
             sincosmul(&bullet->exAcceleration, bulletAngle, bulletProps->exFloats[0]);
         }
@@ -1079,7 +1079,7 @@ static ChainCallbackResult BulletManager_OnUpdate(BulletManager *mgr)
     return CHAIN_CALLBACK_RESULT_CONTINUE;
 }
 
-static void DrawBullet(Bullet *bullet)
+static void DrawBulletHwVertex(Bullet *bullet)
 {
     AnmVm *anmVm;
 
@@ -1115,7 +1115,7 @@ static void DrawBullet(Bullet *bullet)
     g_AnmManager->Draw3D(anmVm);
 }
 
-static void DrawBulletNoHwVertex(Bullet *bullet)
+static void DrawBullet(Bullet *bullet)
 {
     AnmVm *anmVm;
 
@@ -1210,7 +1210,7 @@ static ChainCallbackResult BulletManager_OnDraw(BulletManager *mgr)
 
             if (curBullet->height > BULLET_SIZE_SMALL)
             {
-                DrawBullet(curBullet);
+                DrawBulletHwVertex(curBullet);
             }
         }
 
@@ -1225,7 +1225,7 @@ static ChainCallbackResult BulletManager_OnDraw(BulletManager *mgr)
             if (curBullet->height == BULLET_SIZE_SMALL && (curBullet->vm.scriptId == ANM_SCRIPT_BULLET_RING_BALL ||
                                                            curBullet->vm.scriptId == ANM_SCRIPT_BULLET_BALL))
             {
-                DrawBullet(curBullet);
+                DrawBulletHwVertex(curBullet);
             }
         }
 
@@ -1240,7 +1240,7 @@ static ChainCallbackResult BulletManager_OnDraw(BulletManager *mgr)
             if (curBullet->height == BULLET_SIZE_SMALL && curBullet->vm.scriptId != ANM_SCRIPT_BULLET_RING_BALL &&
                 curBullet->vm.scriptId != ANM_SCRIPT_BULLET_BALL)
             {
-                DrawBullet(curBullet);
+                DrawBulletHwVertex(curBullet);
             }
         }
 
@@ -1254,7 +1254,7 @@ static ChainCallbackResult BulletManager_OnDraw(BulletManager *mgr)
 
             if (curBullet->height == BULLET_SIZE_TINY)
             {
-                DrawBullet(curBullet);
+                DrawBulletHwVertex(curBullet);
             }
         }
     }
@@ -1270,7 +1270,7 @@ static ChainCallbackResult BulletManager_OnDraw(BulletManager *mgr)
 
             if (curBullet->height > BULLET_SIZE_SMALL)
             {
-                DrawBulletNoHwVertex(curBullet);
+                DrawBullet(curBullet);
             }
         }
 
@@ -1285,7 +1285,7 @@ static ChainCallbackResult BulletManager_OnDraw(BulletManager *mgr)
             if (curBullet->height == BULLET_SIZE_SMALL && (curBullet->vm.scriptId == ANM_SCRIPT_BULLET_RING_BALL ||
                                                            curBullet->vm.scriptId == ANM_SCRIPT_BULLET_BALL))
             {
-                DrawBulletNoHwVertex(curBullet);
+                DrawBullet(curBullet);
             }
         }
 
@@ -1300,7 +1300,7 @@ static ChainCallbackResult BulletManager_OnDraw(BulletManager *mgr)
             if (curBullet->height == BULLET_SIZE_SMALL && curBullet->vm.scriptId != ANM_SCRIPT_BULLET_RING_BALL &&
                 curBullet->vm.scriptId != ANM_SCRIPT_BULLET_BALL)
             {
-                DrawBulletNoHwVertex(curBullet);
+                DrawBullet(curBullet);
             }
         }
 
@@ -1314,7 +1314,7 @@ static ChainCallbackResult BulletManager_OnDraw(BulletManager *mgr)
 
             if (curBullet->height == BULLET_SIZE_TINY)
             {
-                DrawBulletNoHwVertex(curBullet);
+                DrawBullet(curBullet);
             }
         }
     }
@@ -1421,11 +1421,11 @@ ZunResult BulletManager_RegisterChain(const char *bulletAnmPath)
 
     if (!g_Supervisor.IsHardwareBlendingDisabled())
     {
-        g_EffectsColor = g_EffectsColorWithTextureBlending;
+        g_OrbitEffectsColor = g_OrbitEffectsColorWithTextureBlending;
     }
     else
     {
-        g_EffectsColor = g_EffectsColorWithoutTextureBlending;
+        g_OrbitEffectsColor = g_OrbitEffectsColorWithoutTextureBlending;
     }
 
     mgr->Reset();

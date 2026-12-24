@@ -36,10 +36,10 @@ void BombReimuACalc(Player *player)
             player->bomb.projectileState[i] = 0;
         }
         g_ItemManager.MagnetAllItems();
-        g_EffectManager.SpawnParticles(PARTICLE_FLASH, &player->position, 1, COLOR_NEONBLUE);
+        g_EffectManager.SpawnParticles(PARTICLE_FLASH, &player->position, 1, COLOR_NEON_BLUE);
 
-        player->cancelRegions[8].pos.x = player->position.x;
-        player->cancelRegions[8].pos.y = player->position.y;
+        player->cancelRegions[8].position.x = player->position.x;
+        player->cancelRegions[8].position.y = player->position.y;
 
         player->cancelRegions[8].size.x = 256.0f;
         player->cancelRegions[8].size.y = 256.0f;
@@ -117,8 +117,8 @@ void BombReimuACalc(Player *player)
                 player->damageRegionPosition[i] = player->bomb.projectilePosition[i];
                 player->damageRegionDamage[i] = 8;
 
-                player->cancelRegions[i].pos.x = player->bomb.projectilePosition[i].x;
-                player->cancelRegions[i].pos.y = player->bomb.projectilePosition[i].y;
+                player->cancelRegions[i].position.x = player->bomb.projectilePosition[i].x;
+                player->cancelRegions[i].position.y = player->bomb.projectilePosition[i].y;
 
                 player->cancelRegions[i].size.x = 48.0f;
                 player->cancelRegions[i].size.y = 48.0f;
@@ -127,7 +127,7 @@ void BombReimuACalc(Player *player)
                 {
                     g_EffectManager.SpawnParticles(PARTICLE_SPARK_GREEN, &player->bomb.projectilePosition[i], 8);
                     g_EffectManager.SpawnParticles(PARTICLE_FLASH, &player->bomb.projectilePosition[i], 1,
-                                                   COLOR_NEONBLUE);
+                                                   COLOR_NEON_BLUE);
                     player->bomb.projectileState[i] = 2;
 
                     player->bomb.vms[i * VMS_PER_BOMB_PROJECTILE + 0].pendingInterrupt = 1;
@@ -303,8 +303,8 @@ void BombReimuBCalc(Player *player)
             g_AnmManager->RunAnm(&player->bomb.vms[i]);
             if (player->bomb.timer.HasTicked() && !MULTIPLE_OF((i32)player->bomb.timer, 2))
             {
-                player->cancelRegions[i].pos.x = player->bomb.projectilePosition[i].x + player->bomb.vms[i].offset.x;
-                player->cancelRegions[i].pos.y = player->bomb.projectilePosition[i].y + player->bomb.vms[i].offset.y;
+                player->cancelRegions[i].position.x = player->bomb.projectilePosition[i].x + player->bomb.vms[i].offset.x;
+                player->cancelRegions[i].position.y = player->bomb.projectilePosition[i].y + player->bomb.vms[i].offset.y;
                 player->damageRegionSize[i].x = player->cancelRegions[i].size.x;
                 player->damageRegionSize[i].y = player->cancelRegions[i].size.y;
                 player->damageRegionPosition[i] = player->bomb.projectilePosition[i] + player->bomb.vms[i].offset;
@@ -379,8 +379,8 @@ void BombMarisaACalc(Player *player)
 
             if (player->bomb.timer.HasTicked() && !MULTIPLE_OF((i32)player->bomb.timer, 3))
             {
-                player->cancelRegions[i].pos.x = player->bomb.projectilePosition[i].x;
-                player->cancelRegions[i].pos.y = player->bomb.projectilePosition[i].y;
+                player->cancelRegions[i].position.x = player->bomb.projectilePosition[i].x;
+                player->cancelRegions[i].position.y = player->bomb.projectilePosition[i].y;
                 player->cancelRegions[i].size.x = 128.0f;
                 player->cancelRegions[i].size.y = 128.0f;
                 player->damageRegionSize[i].x = 128.0f;
@@ -478,14 +478,14 @@ void BombMarisaBCalc(Player *player)
 
         if (player->bomb.timer.HasTicked() && !MULTIPLE_OF((i32)player->bomb.timer, 4))
         {
-            player->cancelRegions[0].pos.x = GAME_REGION_CENTER_X;
-            player->cancelRegions[0].pos.y = player->position.y / 2.0f;
+            player->cancelRegions[0].position.x = GAME_REGION_CENTER_X;
+            player->cancelRegions[0].position.y = player->position.y / 2.0f;
             player->cancelRegions[0].size.x = GAME_REGION_WIDTH;
             player->cancelRegions[0].size.y = player->position.y;
             player->damageRegionSize[0].x = GAME_REGION_WIDTH;
             player->damageRegionSize[0].y = player->position.y;
-            player->damageRegionPosition[0].x = player->cancelRegions[0].pos.x;
-            player->damageRegionPosition[0].y = player->cancelRegions[0].pos.y;
+            player->damageRegionPosition[0].x = player->cancelRegions[0].position.x;
+            player->damageRegionPosition[0].y = player->cancelRegions[0].position.y;
             player->damageRegionDamage[0] = 12;
         }
 

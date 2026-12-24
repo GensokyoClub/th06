@@ -138,6 +138,7 @@ enum LaserState
 
 enum BulletEffectType
 {
+    EX_NONE = 0x0,
     EX_SPEEDUP = 0x1,
     EX_SPAWN_EFFECT_SHORT = 0x2,
     EX_SPAWN_EFFECT = 0x4,
@@ -251,6 +252,6 @@ ZUN_ASSERT_TYPE(BulletManager, 0xf5c18, 4);
 ZunResult BulletManager_RegisterChain(const char *bulletAnmPath);
 void BulletManager_CutChain();
 
-extern D3DCOLOR *g_EffectsColor;
+extern D3DCOLOR *g_OrbitEffectsColor;
 extern BulletManager g_BulletManager;
 } // namespace th06

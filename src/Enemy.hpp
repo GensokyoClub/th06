@@ -156,7 +156,7 @@ enum EnemyPose
 
 #define ENEMY_ANM_SLOTS 8
 #define ENEMY_INTERRUPT_SLOTS 8
-#define MAX_ENEMY_SPELL_EFFECTS 12
+#define MAX_ENEMY_ORBIT_EFFECTS 12
 #define MAX_ECL_STACK_DEPTH 7
 #define MAX_LASERS_PER_ENEMY 32
 
@@ -255,9 +255,9 @@ struct Enemy
     alignment_padding(0x2);
 #endif
     FloatRect moveLimit;
-    Effect *spellEffects[MAX_ENEMY_SPELL_EFFECTS];
-    i32 spellEffectCount;
-    f32 spellEffectRadius;
+    Effect *orbitEffects[MAX_ENEMY_ORBIT_EFFECTS];
+    i32 orbitEffectCount;
+    f32 orbitEffectRadius;
     i32 lifeCallbackThreshold;
     i32 lifeCallbackSub;
     i32 timerCallbackThreshold;
@@ -275,6 +275,6 @@ ZUN_ASSERT_TYPE(Enemy, 0xec8, 4);
 ZUN_ASSERT_TYPE(Enemy, 0xeb0, 4);
 #endif
 
-void ResetSpellEffects(Enemy *enemy);
+void ResetOrbitEffects(Enemy *enemy);
 
 } // namespace th06

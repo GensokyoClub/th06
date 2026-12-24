@@ -45,9 +45,9 @@ struct MainMenu
     (menu)->fadeTimer = 0;                                                                                             \
     (menu)->fadeOutDuration = (duration)
 
-#define MENU_FADE_BACK_IN(menu)                                                                                   \
-    (menu)->fadeColorMin = (0x00) << COLOR_ALPHA_SHIFT;                                                           \
-    (menu)->fadeInDuration = (menu)->fadeOutDuration;                                                             \
+#define MENU_FADE_BACK_IN(menu)                                                                                        \
+    (menu)->fadeColorMin = (0x00) << COLOR_ALPHA_SHIFT;                                                                \
+    (menu)->fadeInDuration = (menu)->fadeOutDuration;                                                                  \
     (menu)->fadeOutDuration = 0
 
     D3DCOLOR fadeColorMin;

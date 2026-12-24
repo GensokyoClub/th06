@@ -2086,9 +2086,9 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
     {
         menu->fadeTimer--;
         alphaDiff = COLOR_ALPHA(menu->fadeColorMax) - COLOR_ALPHA(menu->fadeColorMin);
-        ScreenEffect_DrawRect(
-            &window, COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeInDuration +
-                                                             COLOR_ALPHA(menu->fadeColorMin)));
+        ScreenEffect_DrawRect(&window,
+                              COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeInDuration +
+                                                                      COLOR_ALPHA(menu->fadeColorMin)));
     }
     for (i = 0; i < MENU_VMS_REPLAY + 2; i++, vm++)
     {

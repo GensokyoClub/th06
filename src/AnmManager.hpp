@@ -96,11 +96,7 @@ struct AnmRawEntry
     u32 idOffset;
     u32 alphaTexturePathOffset;
     u32 version;
-    unreferenced_fields(0x4);
-    u32 textureOffset;
-    u32 hasData;
-    u32 nextOffset;
-    unreferenced_fields(0x4);
+    unreferenced_fields(0x14);
     u32 spriteOffsets[];
 };
 ZUN_ASSERT_TYPE(AnmRawEntry, 0x40, 4);
@@ -115,6 +111,8 @@ ZUN_ASSERT_TYPE(AnmRawEntry, 0x40, 4);
 #else
 #define MAX_ANM_FILES 64
 #endif
+
+STATIC_ASSERT(ENUM_VALUE_COUNT(AnmSlotIdx) <= MAX_ANM_FILES);
 
 struct AnmManager
 {

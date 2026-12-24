@@ -4,8 +4,8 @@
 
 namespace th06
 {
-extern PowerData g_PowerDataReimuA[9];
-extern PowerData g_PowerDataReimuB[9];
-extern PowerData g_PowerDataMarisaA[9];
-extern PowerData g_PowerDataMarisaB[9];
+extern ShtLevel g_LevelDataReimuA[];
+extern ShtLevel g_LevelDataReimuB[];
+extern ShtLevel g_LevelDataMarisaA[];
+extern ShtLevel g_LevelDataMarisaB[];
 } // namespace th06

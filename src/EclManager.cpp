@@ -691,13 +691,13 @@ restart_sub_changed:
                 enemy->flags.isBoss = false;
             }
             break;
-        case ECL_OPCODE_SPELLCARD_EFFECT: {
-            EclRawInstrSpellcardEffectArgs *args = &GET_INSTR_ARG(EclRawInstrSpellcardEffectArgs, 0);
-            enemy->spellEffects[enemy->spellEffectCount] = g_EffectManager.SpawnParticles(
-                PARTICLE_SPELL_ORBIT, &enemy->position, 1, g_EffectsColor[args->colorId]);
-            enemy->spellEffects[enemy->spellEffectCount]->direction = args->direction;
-            enemy->spellEffectRadius = args->radius;
-            enemy->spellEffectCount++;
+        case ECL_OPCODE_ORBIT_EFFECT: {
+            EclRawInstrOrbitEffectArgs *args = &GET_INSTR_ARG(EclRawInstrOrbitEffectArgs, 0);
+            enemy->orbitEffects[enemy->orbitEffectCount] = g_EffectManager.SpawnParticles(
+                PARTICLE_BOSS_ORBIT, &enemy->position, 1, g_OrbitEffectsColor[args->colorId]);
+            enemy->orbitEffects[enemy->orbitEffectCount]->direction = args->direction;
+            enemy->orbitEffectRadius = args->radius;
+            enemy->orbitEffectCount++;
             break;
         }
         case ECL_OPCODE_MOVE_VELOCITY_INTERP_DECELERATE:

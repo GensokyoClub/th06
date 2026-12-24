@@ -47,7 +47,7 @@ extern DWORD GetDXVersion();
     }
 
 // Value used for "none"
-#define FLOAT_NOT_SET_VAL -999.0f
+#define NOT_SET_VAL -999
 
 namespace th06
 {
@@ -91,7 +91,7 @@ typedef u32 ControllerButton;
 #define IS_INVALID_BUTTON(button) ((button) == 0)
 #endif
 
-enum TouhouButtonIndex
+enum ButtonIndex
 {
     TH_BUTTON_SHOOT_IDX,
     TH_BUTTON_BOMB_IDX,
@@ -101,10 +101,13 @@ enum TouhouButtonIndex
     TH_BUTTON_DOWN_IDX,
     TH_BUTTON_LEFT_IDX,
     TH_BUTTON_RIGHT_IDX,
-    TH_BUTTON_SKIP_IDX
+#if BUILT_SINCE(102)
+    TH_BUTTON_SKIP_IDX,
+#endif
+    ENUM_VALUE_COUNT_DECLARE(ButtonIndex)
 };
 
-enum TouhouButton
+enum ButtonMask
 {
     TH_BUTTON_SHOOT = 1 << TH_BUTTON_SHOOT_IDX,
     TH_BUTTON_BOMB = 1 << TH_BUTTON_BOMB_IDX,
@@ -114,7 +117,9 @@ enum TouhouButton
     TH_BUTTON_DOWN = 1 << TH_BUTTON_DOWN_IDX,
     TH_BUTTON_LEFT = 1 << TH_BUTTON_LEFT_IDX,
     TH_BUTTON_RIGHT = 1 << TH_BUTTON_RIGHT_IDX,
+#if BUILT_SINCE(102)
     TH_BUTTON_SKIP = 1 << TH_BUTTON_SKIP_IDX,
+#endif
     TH_BUTTON_Q = 1 << 9,
     TH_BUTTON_S = 1 << 10,
     TH_BUTTON_HOME = 1 << 11,

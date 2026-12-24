@@ -70,7 +70,7 @@ void EnemyManager::Initialize()
     enemy->flags.deathMode = EnemyDeath_DespawnNoCallback;
     enemy->deathCallbackSub = NO_SUB;
     enemy->flags.hasMovementBounds = false;
-    enemy->spellEffectCount = 0;
+    enemy->orbitEffectCount = 0;
     enemy->pendingInterrupt = -1;
     enemy->lifeCallbackThreshold = -1;
     enemy->timerCallbackThreshold = -1;
@@ -127,19 +127,19 @@ Enemy *EnemyManager::SpawnEnemy(i32 eclSubId, D3DXVECTOR3 *pos, i16 life, i16 it
     return newEnemy;
 }
 
-static void UpdateSpellEffects(Enemy *enemy)
+static void UpdateOrbitEffects(Enemy *enemy)
 {
     Effect *effect;
-    for (i32 i = 0; i < enemy->spellEffectCount; i++)
+    for (i32 i = 0; i < enemy->orbitEffectCount; i++)
     {
-        effect = enemy->spellEffects[i];
+        effect = enemy->orbitEffects[i];
         if (!effect)
         {
             continue;
         }
 
         effect->offset = enemy->position;
-        if (effect->radius < enemy->spellEffectRadius)
+        if (effect->radius < enemy->orbitEffectRadius)
         {
             effect->radius += 0.3f;
         }
@@ -148,18 +148,18 @@ static void UpdateSpellEffects(Enemy *enemy)
     }
 }
 
-void ResetSpellEffects(Enemy *enemy)
+void ResetOrbitEffects(Enemy *enemy)
 {
-    for (i32 i = 0; i < enemy->spellEffectCount; i++)
+    for (i32 i = 0; i < enemy->orbitEffectCount; i++)
     {
-        if (!enemy->spellEffects[i])
+        if (!enemy->orbitEffects[i])
         {
             continue;
         }
-        enemy->spellEffects[i]->isFadingOut = true;
-        enemy->spellEffects[i] = NULL;
+        enemy->orbitEffects[i]->isFadingOut = true;
+        enemy->orbitEffects[i] = NULL;
     }
-    enemy->spellEffectCount = 0;
+    enemy->orbitEffectCount = 0;
 }
 
 void EnemyManager::RunEclTimeline()
@@ -458,9 +458,9 @@ void Enemy::Despawn()
     {
         g_Gui.SetBossPresent(false);
     }
-    if (this->spellEffectCount != 0)
+    if (this->orbitEffectCount != 0)
     {
-        ResetSpellEffects(this);
+        ResetOrbitEffects(this);
     }
 }
 
@@ -642,7 +642,7 @@ static ChainCallbackResult EnemyManager_OnUpdate(EnemyManager *mgr)
                     if (curEnemy->flags.isBoss)
                     {
                         g_Gui.SetBossPresent(false);
-                        ResetSpellEffects(curEnemy);
+                        ResetOrbitEffects(curEnemy);
                     }
                     // fallthrough
                 case EnemyDeath_DropItemsOnly:
@@ -705,7 +705,7 @@ static ChainCallbackResult EnemyManager_OnUpdate(EnemyManager *mgr)
                 curEnemy->primaryVm.flags.colorOp = AnmColorOp_Modulate;
             }
         }
-        UpdateSpellEffects(curEnemy);
+        UpdateOrbitEffects(curEnemy);
         if (!g_GameManager.isTimeStopped)
         {
             curEnemy->phaseTimer++;

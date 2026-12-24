@@ -1,7 +1,8 @@
 #pragma once
 #include "BuildVersion.hpp"
+#include "decomp.hpp"
 
-enum AnmFileIdx
+enum AnmSlotIdx
 {
     ANM_FILE_TEXT,
     ANM_FILE_ASCII,
@@ -50,6 +51,7 @@ enum AnmFileIdx
     ANM_FILE_STAFF01,
     ANM_FILE_STAFF02,
     ANM_FILE_STAFF03,
+    ENUM_VALUE_COUNT_DECLARE(AnmSlotIdx),
 };
 
 #define ANM_OFFSET_ASCII 0x000
@@ -248,7 +250,7 @@ enum AnmScriptBullet4
     ANM_SCRIPT_PARTICLE_SMALL_SPARK_GREEN,
     ANM_SCRIPT_PARTICLE_SMALL_SPARK_BLUE,
     ANM_SCRIPT_PARTICLE_FLASH,
-    ANM_SCRIPT_PARTICLE_SPELL_ORBIT,
+    ANM_SCRIPT_PARTICLE_BOSS_ORBIT,
     ANM_SCRIPT_PARTICLE_DIM_SPARK,
     ANM_SCRIPT_PARTICLE_SCRIPT_20,
 };

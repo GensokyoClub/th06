@@ -41,6 +41,7 @@ ZUN_ASSERT_TYPE(StageMenu, 0x778, 4);
 #define ASCII_STAR_POPUPS_START ASCII_SCORE_POPUPS_COUNT
 
 #define ASCII_STRING_COUNT 256
+#define ASCII_FONT_SPACING_DEFAULT 14
 
 struct AsciiManagerString
 {
@@ -95,11 +96,11 @@ struct AsciiManager
     }
 
     void DrawStrings();
-    void DrawPopupsWithHwVertexProcessing();
-    void DrawPopupsWithoutHwVertexProcessing();
+    void DrawPopupsHwVertex();
+    void DrawPopups();
 
-    void AddString(D3DXVECTOR3 *position, const char *text);
-    void AddFormatText(D3DXVECTOR3 *position, const char *fmt, ...);
+    void Print(D3DXVECTOR3 *position, const char *text);
+    void Printf(D3DXVECTOR3 *position, const char *fmt, ...);
     void CreateScorePopup(D3DXVECTOR3 *position, i32 score, D3DCOLOR color);
     void CreateStarPopup(D3DXVECTOR3 *position, i32 score, D3DCOLOR color);
 

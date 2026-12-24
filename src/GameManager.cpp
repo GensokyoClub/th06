@@ -329,8 +329,8 @@ static ZunResult GameManager_AddedCallback(GameManager *mgr)
             mgr->currentPower = MAX_POWER;
         }
     }
-    g_Supervisor.LoadPbg3(CM_PBG3_INDEX, TH_CM_DAT_FILE);
-    g_Supervisor.LoadPbg3(ST_PBG3_INDEX, TH_ST_DAT_FILE);
+    g_Supervisor.LoadPbg3(PBG3_INDEX_CM, TH_CM_DAT_FILE);
+    g_Supervisor.LoadPbg3(PBG3_INDEX_ST, TH_ST_DAT_FILE);
     if (g_GameManager.isInReplay == TRUE)
     {
 #if BUILT_SINCE(102g)

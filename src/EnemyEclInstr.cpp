@@ -406,7 +406,7 @@ void ExInsBatWingEffect(Enemy *enemy, EclRawInstr *curInstr)
 #if BUILT_SINCE(100)
     if (enemy->flags.isInvisible)
     {
-        ResetSpellEffects(enemy);
+        ResetOrbitEffects(enemy);
         return;
     }
 #endif
@@ -439,7 +439,7 @@ void ExInsBatWingEffect(Enemy *enemy, EclRawInstr *curInstr)
         particlePos = enemy->position;
         particlePos.x += cosf(finalAngle) * distanceModifier;
         particlePos.y += sinf(finalAngle) * distanceModifier;
-        effect = g_EffectManager.SpawnParticles(PARTICLE_DIM_SPARK, &particlePos, 1, COLOR_DEEPBLUE);
+        effect = g_EffectManager.SpawnParticles(PARTICLE_DIM_SPARK, &particlePos, 1, COLOR_DEEP_BLUE);
         effect->velocity.x = (g_Rng.GetRandomF32InRange(40.0f) - 20.0f) / 60.0f;
         effect->velocity.y = 8.0f * baseAngleModifier / 60.0f - (4.0f / 15.0f);
         effect->velocity.z = 0.0f;
@@ -448,7 +448,7 @@ void ExInsBatWingEffect(Enemy *enemy, EclRawInstr *curInstr)
         particlePos = enemy->position;
         particlePos.x -= cosf(finalAngle) * distanceModifier;
         particlePos.y += sinf(finalAngle) * distanceModifier;
-        effect = g_EffectManager.SpawnParticles(PARTICLE_DIM_SPARK, &particlePos, 1, COLOR_DEEPBLUE);
+        effect = g_EffectManager.SpawnParticles(PARTICLE_DIM_SPARK, &particlePos, 1, COLOR_DEEP_BLUE);
         effect->velocity.x = (g_Rng.GetRandomF32InRange(40.0f) - 20.0f) / 60.0f;
         effect->velocity.y = 8.0f * baseAngleModifier / 60.0f - (4.0f / 15.0f);
         effect->velocity.z = 0.0f;

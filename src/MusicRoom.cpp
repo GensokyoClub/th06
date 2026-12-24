@@ -185,11 +185,11 @@ static ChainCallbackResult MusicRoom_OnDraw(MusicRoom *musicRoom)
 
         if (musicRoom->cursor == i)
         {
-            g_AsciiManager.AddString(&textPos, rightArrowStr);
+            g_AsciiManager.Print(&textPos, rightArrowStr);
         }
 
         textPos.x += 15.0f;
-        g_AsciiManager.AddFormatText(&textPos, "%2d.", i + 1);
+        g_AsciiManager.Printf(&textPos, "%2d.", i + 1);
     }
 
     i++; // ???

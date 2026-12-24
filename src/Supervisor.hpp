@@ -67,11 +67,34 @@ ZUN_ASSERT_TYPE(GameConfigOpts, 0x4, 4);
 #define GAME_REGION_CENTER_X ((GAME_REGION_RIGHT - GAME_REGION_LEFT) / 2.0f)
 #define GAME_REGION_CENTER_Y ((GAME_REGION_BOTTOM - GAME_REGION_TOP) / 2.0f)
 
+enum ConfigColorMode
+{
+    CONFIG_COLOR_MODE_32_BIT = 0,
+    CONFIG_COLOR_MODE_16_BIT = 1,
+    ENUM_VALUE_COUNT_DECLARE(ConfigColorMode)
+};
+#define CONFIG_COLOR_MODE_NOT_SET 0xff
+
 enum MusicMode
 {
-    OFF = 0,
+    MUSIC_OFF = 0,
     WAV = 1,
-    MIDI = 2
+    MIDI = 2,
+    ENUM_VALUE_COUNT_DECLARE(MusicMode)
+};
+
+enum SfxMode
+{
+    SFX_OFF = false,
+    SFX_ON = true,
+    ENUM_VALUE_COUNT_DECLARE(SfxMode)
+};
+
+enum WindowedMode
+{
+    FULLSCREEN_MODE = false,
+    WINDOW_MODE = true,
+    ENUM_VALUE_COUNT_DECLARE(WindowedMode)
 };
 
 #define DEFAULT_LIFE_COUNT 2
@@ -86,12 +109,12 @@ struct GameConfiguration
 #endif
     u8 lifeCount;
     u8 bombCount;
-    u8 colorMode16bit;
+    u8 colorMode;
     u8 musicMode;
     u8 playSounds;
-    u8 defaultDifficulty;
-    u8 windowed;
-    // 0 = fullspeed, 1 = 1/2 speed, 2 = 1/4 speed.
+    u8 lastSelectedDifficulty;
+    u8 windowMode;
+    // 0 = fullspeed, 1 = 1/2 speed, 2 = 1/3 speed.
     u8 frameskipConfig;
 #if BUILT_SINCE(102)
     i16 padXAxis;
@@ -107,12 +130,20 @@ ZUN_ASSERT_TYPE(GameConfiguration, 0x38, 4);
 ZUN_ASSERT_TYPE(GameConfiguration, 0x2c, 4);
 #endif
 
-#define IN_PBG3_INDEX 0
-#define MD_PBG3_INDEX 1
-#define ST_PBG3_INDEX 2
-#define TL_PBG3_INDEX 3
-#define CM_PBG3_INDEX 4
-#define ED_PBG3_INDEX 5
+#define MAX_PBG_ARCHIVES 16
+
+enum PbgArchiveIndex
+{
+    PBG3_INDEX_IN,
+    PBG3_INDEX_MD,
+    PBG3_INDEX_ST,
+    PBG3_INDEX_TL,
+    PBG3_INDEX_CM,
+    PBG3_INDEX_ED,
+    ENUM_VALUE_COUNT_DECLARE(PbgArchiveIndex)
+};
+
+STATIC_ASSERT(ENUM_VALUE_COUNT(PbgArchiveIndex) <= MAX_PBG_ARCHIVES);
 
 typedef char Pbg3ArchiveName[32];
 
@@ -126,7 +157,7 @@ enum SupervisorState
     SUPERVISOR_STATE_EXITERROR,
     SUPERVISOR_STATE_RESULTSCREEN,
     SUPERVISOR_STATE_RESULTSCREEN_FROMGAME,
-    SUPERVISOR_STATE_MAINMENU_REPLAY,
+    SUPERVISOR_STATE_RETURN_TO_MAIN_MENU_AFTER_REPLAY,
     SUPERVISOR_STATE_MUSICROOM,
     SUPERVISOR_STATE_ENDING,
 };
@@ -227,7 +258,7 @@ struct Supervisor
 
     BOOL IsWindowed()
     {
-        return this->cfg.windowed;
+        return this->cfg.windowMode;
     }
 
     BOOL IsNotLoadingNextStage()
@@ -275,8 +306,8 @@ struct Supervisor
     f32 effectiveTotalFrameTime;
     f32 targetTotalFrameTime;
 
-    Pbg3Archive *pbg3Archives[16];
-    Pbg3ArchiveName pbg3ArchiveNames[16];
+    Pbg3Archive *pbg3Archives[MAX_PBG_ARCHIVES];
+    Pbg3ArchiveName pbg3ArchiveNames[MAX_PBG_ARCHIVES];
 
     u8 hasD3dHardwareVertexProcessing;
     u8 lockableBackbuffer;

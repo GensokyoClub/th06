@@ -82,12 +82,12 @@ enum GrazeResult
     CANCELED_BY_BOMB
 };
 
-struct PlayerRect
+struct PlayerCancelArea
 {
-    Float2 pos;
+    Float2 position;
     Float2 size;
 };
-ZUN_ASSERT_TYPE(PlayerRect, 0x10, 4);
+ZUN_ASSERT_TYPE(PlayerCancelArea, 0x10, 4);
 
 struct PlayerBullet
 {
@@ -102,7 +102,7 @@ struct PlayerBullet
     i16 damage;
     i16 bulletState;
     i16 bulletType;
-    i16 delayTimerIdx;
+    i16 laserIdx;
     i16 spawnPositionIdx;
     alignment_padding(0x2);
 };
@@ -177,19 +177,24 @@ ZUN_ASSERT_TYPE(ShtEntry, 0x24, 4);
 #define SPAWN_FROM_PLAYER 0
 #define SPAWN_FROM_OPTION(idx) ((idx) + 1)
 
-struct PowerData
+struct ShtLevel
 {
     i32 numEntries;
     i32 nextPowerThreshold;
     ShtEntry *entries;
 };
-ZUN_ASSERT_TYPE(PowerData, 0xc, 4);
+ZUN_ASSERT_TYPE(ShtLevel, 0xc, 4);
 
 #define MAX_PLAYER_BULLETS 80
 #define MAX_DAMAGE_REGION_COUNT 32
 #define MAX_CANCEL_REGION_COUNT 16
-#define PLAYER_SHOT_TIMER_COUNT 2
+#define MAX_PLAYER_LASERS 2
 #define MAX_PLAYER_OPTION_COUNT 2
+
+#define LASER_TIMER_STOPPED 0
+#define LASER_TIMER_STOP_NEXT_TICK 1
+#define LASER_FADE_OUT_THRESHOLD 70
+#define LASER_FADE_OUT_INTERRUPT 1
 
 #define FOCUS_DELAY 8
 
@@ -233,8 +238,8 @@ struct Player
     D3DXVECTOR3 damageRegionSize[MAX_DAMAGE_REGION_COUNT];
     i32 damageRegionDamage[MAX_DAMAGE_REGION_COUNT];
     i32 damageRegionDamageDealt[MAX_DAMAGE_REGION_COUNT];
-    PlayerRect cancelRegions[MAX_CANCEL_REGION_COUNT];
-    ZunTimer shotTimer[PLAYER_SHOT_TIMER_COUNT]; // TODO: Better name so that fireBulletTimer -> shotTimer
+    PlayerCancelArea cancelRegions[MAX_CANCEL_REGION_COUNT];
+    ZunTimer laserTimers[MAX_PLAYER_LASERS];
     Float2 speedMultiplierDuringBomb;
     i32 respawnTimer;
     i32 bulletGracePeriod;
@@ -255,7 +260,7 @@ struct Player
 
     D3DXVECTOR3 homingPosition;
     PlayerBullet bullets[MAX_PLAYER_BULLETS];
-    ZunTimer fireBulletTimer;
+    ZunTimer shotTimer;
     ZunTimer stateTimer;
     FireBulletCallback fireBulletCallback;
     FireBulletCallback fireBulletFocusCallback;

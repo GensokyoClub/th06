@@ -31,16 +31,17 @@
 #define COLOR_PASTEL_RED 0xffff6060
 #define COLOR_PASTEL_BLUE 0xffc0c0ff
 #define COLOR_PASTEL_YELLOW 0xffffffc0
-#define COLOR_SUNSHINEYELLOW 0xffffff40
-#define COLOR_PINK 0xffffe0e0
-#define COLOR_LIGHTCYAN 0xffe0ffff
+#define COLOR_SUNSHINE_YELLOW 0xffffff40
+#define COLOR_PINK 0xffffc0c0
+#define COLOR_PALE_PINK 0xffffe0e0
+#define COLOR_LIGHT_CYAN 0xffe0ffff
 #define COLOR_LAVENDER 0xffe0e0ff
 #define COLOR_BABY_BLUE 0xff80c0ff
 #define COLOR_LIGHTBLUE 0xffd0d0ff
 #define COLOR_LIGHT_YELLOW 0xffffff80
-#define COLOR_PALEBLUE 0xffc0b0ff
-#define COLOR_NEONBLUE 0xff4040ff
-#define COLOR_DEEPBLUE 0xff3030ff
+#define COLOR_PALE_BLUE 0xffc0b0ff
+#define COLOR_NEON_BLUE 0xff4040ff
+#define COLOR_DEEP_BLUE 0xff3030ff
 #define COLOR_GUI_1 0xffe8f0ff
 #define COLOR_GUI_2 0xffffe8f0
 #define COLOR_BARELY_BLUE 0xfff0f0ff
@@ -50,7 +51,6 @@
 #define COLOR_NONE 0x00000000
 #define COLOR_TRANSPARENT 0x00000000
 
-#define COLOR_MENU_ACTIVE_BACKGROUND 0x40000000
 // TODO: find a better name for this color
 #define COLOR_START_MENU_ITEM_INACTIVE 0x80300000
 

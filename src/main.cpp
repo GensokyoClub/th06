@@ -400,7 +400,7 @@ static LRESULT CALLBACK GameWindow_WindowProc(HWND hWnd, UINT uMsg, WPARAM wPara
         }
         break;
     case WM_SETCURSOR:
-        if (!g_Supervisor.cfg.windowed)
+        if (g_Supervisor.cfg.windowMode == FULLSCREEN_MODE)
         {
             if (g_GameWindow.showCursor)
             {
@@ -455,7 +455,7 @@ static void GameWindow_CreateGameWindow(HINSTANCE hInstance)
     g_GameWindow.showCursor = false;
     base_class.lpszClassName = "BASE";
     RegisterClass(&base_class);
-    if (!g_Supervisor.cfg.windowed)
+    if (g_Supervisor.cfg.windowMode == FULLSCREEN_MODE)
     {
         width = GAME_WINDOW_WIDTH;
         height = GAME_WINDOW_HEIGHT;
@@ -488,29 +488,29 @@ static i32 GameWindow_InitD3dRendering()
     using_d3d_hal = true;
     ZERO_MEMORY(&present_params);
     g_Supervisor.d3dIface->GetAdapterDisplayMode(D3DADAPTER_DEFAULT, &display_mode);
-    if (!g_Supervisor.cfg.windowed)
+    if (g_Supervisor.cfg.windowMode == FULLSCREEN_MODE)
     {
         if (g_Supervisor.Is16bitColorMode() == TRUE)
         {
             present_params.BackBufferFormat = D3DFMT_R5G6B5;
-            g_Supervisor.cfg.colorMode16bit = true;
+            g_Supervisor.cfg.colorMode = CONFIG_COLOR_MODE_16_BIT;
         }
-        else if (g_Supervisor.cfg.colorMode16bit == 0xff)
+        else if (g_Supervisor.cfg.colorMode == CONFIG_COLOR_MODE_NOT_SET)
         {
             if (display_mode.Format == D3DFMT_X8R8G8B8 || display_mode.Format == D3DFMT_A8R8G8B8)
             {
                 present_params.BackBufferFormat = D3DFMT_X8R8G8B8;
-                g_Supervisor.cfg.colorMode16bit = false;
+                g_Supervisor.cfg.colorMode = CONFIG_COLOR_MODE_32_BIT;
                 g_GameErrorContext.Log(TH_ERR_SCREEN_INIT_32BITS);
             }
             else
             {
                 present_params.BackBufferFormat = D3DFMT_R5G6B5;
-                g_Supervisor.cfg.colorMode16bit = true;
+                g_Supervisor.cfg.colorMode = CONFIG_COLOR_MODE_16_BIT;
                 g_GameErrorContext.Log(TH_ERR_SCREEN_INIT_16BITS);
             }
         }
-        else if (g_Supervisor.cfg.colorMode16bit == 0)
+        else if (g_Supervisor.cfg.colorMode == CONFIG_COLOR_MODE_32_BIT)
         {
             present_params.BackBufferFormat = D3DFMT_X8R8G8B8;
         }

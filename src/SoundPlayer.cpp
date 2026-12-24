@@ -78,6 +78,18 @@ const char *g_SoundEffectFiles[] = {
 
 SoundPlayer g_SoundPlayer;
 
+#define DELAY_MS(ms)                                                                                                   \
+    __pragma(var_order(curTime, startTime, waitTime))                                                                  \
+    {                                                                                                                  \
+        DWORD startTime = timeGetTime();                                                                               \
+        DWORD curTime = startTime;                                                                                     \
+        u32 waitTime = (ms);                                                                                           \
+        while (curTime < startTime + waitTime && curTime >= startTime)                                                 \
+        {                                                                                                              \
+            curTime = timeGetTime();                                                                                   \
+        }                                                                                                              \
+    }
+
 #pragma var_order(bufDesc, audioBuffer2Start, audioBuffer2Len, audioBuffer1Len, audioBuffer1Start, wavFormat)
 ZunResult SoundPlayer::InitializeDSound(HWND gameWindow)
 {
@@ -305,25 +317,14 @@ ZunResult SoundPlayer::LoadSound(i32 idx, const char *path)
     return ZUN_SUCCESS;
 }
 
-#pragma var_order(notifySize, waveFile, res, numSamplesPerSec, blockAlign, curTime, startTime, waitTime, curTime2,     \
-                  startTime2, waitTime2)
+#pragma var_order(notifySize, waveFile, res, numSamplesPerSec, blockAlign)
 ZunResult SoundPlayer::LoadWav(char *path)
 {
     HRESULT res;
     CWaveFile waveFile;
-#if BUILT_SINCE(101)
-    DWORD startTime;
-    DWORD curTime;
-    u32 waitTime;
-#endif
     u32 blockAlign;
     u32 numSamplesPerSec;
     u32 notifySize;
-#if BUILT_SINCE(101)
-    DWORD startTime2;
-    DWORD curTime2;
-    u32 waitTime2;
-#endif
 
     if (this->manager == NULL)
     {
@@ -356,13 +357,7 @@ ZunResult SoundPlayer::LoadWav(char *path)
     }
 #if BUILT_SINCE(101)
     // Sleep 100ms? 1.00 has neither of these waits.
-    startTime = timeGetTime();
-    curTime = startTime;
-    waitTime = 100;
-    while (curTime < startTime + waitTime && curTime >= startTime)
-    {
-        curTime = timeGetTime();
-    }
+    DELAY_MS(100);
 #endif
     waveFile.Close();
     blockAlign = waveFile.m_pwfx->nBlockAlign;
@@ -395,13 +390,7 @@ ZunResult SoundPlayer::LoadWav(char *path)
     }
     DebugPrint("comp\n");
 #if BUILT_SINCE(101)
-    startTime2 = timeGetTime();
-    curTime2 = startTime2;
-    waitTime2 = 100;
-    while (curTime2 < startTime2 + waitTime2 && curTime2 >= startTime2)
-    {
-        curTime2 = timeGetTime();
-    }
+    DELAY_MS(100);
 #endif
     return ZUN_SUCCESS;
 }

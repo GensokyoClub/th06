@@ -454,7 +454,7 @@ static ZunResult Ending_AddedCallback(Ending *ending)
 
     g_GameManager.isGameCompleted = true;
     g_Supervisor.isInEnding = true;
-    g_Supervisor.LoadPbg3(ED_PBG3_INDEX, TH_ED_DAT_FILE);
+    g_Supervisor.LoadPbg3(PBG3_INDEX_ED, TH_ED_DAT_FILE);
     g_AnmManager->LoadAnm(ANM_FILE_STAFF01, "data/staff01.anm", ANM_OFFSET_STAFF01);
     g_AnmManager->LoadAnm(ANM_FILE_STAFF02, "data/staff02.anm", ANM_OFFSET_STAFF02);
     g_AnmManager->LoadAnm(ANM_FILE_STAFF03, "data/staff03.anm", ANM_OFFSET_STAFF03);
@@ -560,7 +560,7 @@ static ZunResult Ending_DeletedCallback(Ending *ending)
     ZUN_DELETE(ending);
 
     g_Supervisor.isInEnding = false;
-    g_Supervisor.ReleasePbg3(ED_PBG3_INDEX);
+    g_Supervisor.ReleasePbg3(PBG3_INDEX_ED);
     return ZUN_SUCCESS;
 }
 

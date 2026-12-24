@@ -79,7 +79,7 @@ struct ZunTimer
     {
         this->current = value;
         this->subFrame = 0.0f;
-        this->previous = -999;
+        this->previous = NOT_SET_VAL;
     }
     void operator=(i32 value)
     {

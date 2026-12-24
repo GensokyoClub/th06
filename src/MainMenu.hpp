@@ -13,73 +13,56 @@
 
 namespace th06
 {
-enum MenuState
-{
-    STATE_STARTUP,
-    STATE_PRE_INPUT,
-    STATE_MAIN_MENU,
-    STATE_OPTIONS,
-    STATE_QUIT,
-    STATE_KEYCONFIG,
-    STATE_DIFFICULTY_LOAD,
-    STATE_DIFFICULTY_SELECT,
-    STATE_CHARACTER_LOAD,
-    STATE_CHARACTER_SELECT,
-    STATE_SCORE,
-    STATE_SHOT_SELECT,
-    STATE_REPLAY_LOAD,
-    STATE_REPLAY_ANIM,
-    STATE_REPLAY_UNLOAD,
-    STATE_REPLAY_SELECT,
-    STATE_MUSIC_ROOM,
-    STATE_PRACTICE_LVL_SELECT,
-};
-
-enum CursorMovement
-{
-    CURSOR_MOVE_UP = -1,
-    CURSOR_DONT_MOVE = 0,
-    CURSOR_MOVE_DOWN = 1,
-};
-
 struct MainMenu
 {
-    ZunResult BeginStartup();
-    ZunResult DrawStartMenu();
+    ZunResult LoadTitleScreen();
+    ZunResult OnUpdateMainMenu();
     BOOL OnUpdateOptionsMenu();
-    ZunResult DrawReplayMenu();
-    ZunResult ChoosePracticeLevel();
-    BOOL WeirdSecondInputCheck();
+    ZunResult OnDrawReplaySelect();
+    ZunResult OnDrawDefault();
+    BOOL OnUpdateTitleScreen();
     void ColorMenuItem(AnmVm *, i32, i32, i32);
 
-    BOOL ReplayHandling();
+    BOOL OnUpdateReplaySelect();
 
 #if BUILT_SINCE(102)
-    AnmVm vm[122];
+    AnmVm vms[122];
 #else
-    AnmVm vm[118];
+    AnmVm vms[118];
 #endif
     i32 cursor;
     unreferenced_fields(0x40);
     u32 unk_81e4;
     i32 chosenReplay;
-    i32 replayFilesNum;
-    i32 gameState;
+    i32 replayFileCount;
+    i32 menuState;
     i32 stateTimer;
     i32 idleFrames;
-    D3DCOLOR minimumOpacity;
-    D3DCOLOR menuTextColor;
+
+#define MENU_FADE(menu, duration, low, high)                                                                           \
+    (menu)->fadeColorMin = (low) << COLOR_ALPHA_SHIFT;                                                                 \
+    (menu)->fadeColorMax = (high) << COLOR_ALPHA_SHIFT;                                                                \
+    (menu)->fadeTimer = 0;                                                                                             \
+    (menu)->fadeDuration = (duration)
+
+#define MENU_FADE_REVERSE(menu, low)                                                                                   \
+    (menu)->fadeColorMin = (low);                                                                                      \
+    (menu)->fadeReverseDuration = (menu)->fadeDuration;                                                                \
+    (menu)->fadeDuration = 0
+
+    D3DCOLOR fadeColorMin;
+    D3DCOLOR fadeColorMax;
     D3DCOLOR selectedColor;
     D3DCOLOR unselectedColor;
-    i32 numFramesSinceActive;
-    u32 framesActive;
-    u32 framesInactive;
+    i32 fadeTimer;
+    i32 fadeDuration;
+    i32 fadeReverseDuration;
     unreferenced_fields(0x4);
     ControllerMapping controlMapping;
     unreferenced_fields(sizeof(ControllerButton));
-    u8 colorMode16bit;
-    u8 windowed;
-    u8 frameskipConfig;
+    u8 prevColorMode;
+    u8 newWindowMode;
+    u8 newFrameskipConfig;
     alignment_padding(0x1);
     ChainElem *calcChain;
     ChainElem *drawChain;
@@ -87,8 +70,8 @@ struct MainMenu
     char replayNames[TOTAL_REPLAY_COUNT][8];
     ReplayData replayFileData[TOTAL_REPLAY_COUNT];
     ReplayData *currentReplay;
-    i32 timeRelatedArrSize;
-    f32 timeRelatedArr[16];
+    i32 refreshRateSampleCount;
+    f32 refreshRateSamples[16];
     unreferenced_fields(0x4);
     u32 unk_10f28;
     i32 frameCountForRefreshRateCalc;
@@ -100,6 +83,8 @@ ZUN_ASSERT_TYPE(MainMenu, 0x10f34, 4);
 ZUN_ASSERT_TYPE(MainMenu, 0x10b04, 4);
 #endif
 
-ZunResult MainMenu_RegisterChain(BOOL isDemo);
+#define LOAD_TITLE_SCREEN false
+#define LOAD_REPLAY_SELECT true
+ZunResult MainMenu_RegisterChain(BOOL isAfterReplay);
 
 } // namespace th06

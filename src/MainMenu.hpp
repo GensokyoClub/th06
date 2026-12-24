@@ -38,13 +38,25 @@ struct MainMenu
     i32 menuState;
     i32 stateTimer;
     i32 idleFrames;
-    D3DCOLOR minimumOpacity;
-    D3DCOLOR menuTextColor;
+
+#define MENU_FADE(menu, duration, low, high) \
+    (menu)->fadeColorMin = (low) << COLOR_ALPHA_SHIFT; \
+    (menu)->fadeColorMax = (high) << COLOR_ALPHA_SHIFT; \
+    (menu)->fadeTimer = 0; \
+    (menu)->fadeDuration = (duration)
+
+#define MENU_FADE_REVERSE(menu, low) \
+    (menu)->fadeColorMin = (low); \
+    (menu)->fadeReverseDuration = (menu)->fadeDuration; \
+    (menu)->fadeDuration = 0
+
+    D3DCOLOR fadeColorMin;
+    D3DCOLOR fadeColorMax;
     D3DCOLOR selectedColor;
     D3DCOLOR unselectedColor;
-    i32 numFramesSinceActive;
-    i32 framesActive;
-    i32 framesInactive;
+    i32 fadeTimer;
+    i32 fadeDuration;
+    i32 fadeReverseDuration;
     unreferenced_fields(0x4);
     ControllerMapping controlMapping;
     unreferenced_fields(sizeof(ControllerButton));

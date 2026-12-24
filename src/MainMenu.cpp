@@ -119,11 +119,11 @@ MainMenu g_MainMenu;
 
 #define TITLE_SCREEN_DEMO_DELAY 720
 
-#pragma var_order(i, vmList)
+#pragma var_order(i, vm)
 ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
 {
     i32 i;
-    AnmVm *vmList;
+    AnmVm *vm;
 
 #pragma var_order(time, deltaTime)
     if (menu->refreshRateSampleCount < ARRAY_SIZE_SIGNED(menu->refreshRateSamples))
@@ -250,31 +250,31 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
 
     case STATE_KEY_CONFIG:
         MoveCursor(menu, ENUM_VALUE_COUNT(KeyConfigChoices));
-        vmList = &menu->vms[34];
-        for (i = 0; i < ENUM_VALUE_COUNT(KeyConfigChoices); i++, vmList++)
+        vm = &menu->vms[34];
+        for (i = 0; i < ENUM_VALUE_COUNT(KeyConfigChoices); i++, vm++)
         {
-            DrawMenuItem(vmList, i, menu->cursor, menu->selectedColor, menu->unselectedColor,
+            DrawMenuItem(vm, i, menu->cursor, menu->selectedColor, menu->unselectedColor,
                          MENU_KEY_CONFIG_HIGHLIGHT_OFFSET);
         }
-        for (i = 0; i < ENUM_VALUE_COUNT(ButtonIndex); i++, vmList++)
+        for (i = 0; i < ENUM_VALUE_COUNT(ButtonIndex); i++, vm++)
         {
             if (IS_INVALID_BUTTON(((ControllerButton *)&menu->controlMapping)[i]))
             {
-                vmList->flags.isVisibleOverride = false;
+                vm->flags.isVisibleOverride = false;
                 continue;
             }
-            vmList->flags.isVisibleOverride = true;
-            DrawMenuItem(vmList, i, menu->cursor, menu->selectedColor, menu->unselectedColor,
+            vm->flags.isVisibleOverride = true;
+            DrawMenuItem(vm, i, menu->cursor, menu->selectedColor, menu->unselectedColor,
                          MENU_KEY_CONFIG_HIGHLIGHT_OFFSET);
         }
-        for (i = 0; i < ENUM_VALUE_COUNT(ButtonIndex) * DIGITS_PER_KEYBIND; i++, vmList++)
+        for (i = 0; i < ENUM_VALUE_COUNT(ButtonIndex) * DIGITS_PER_KEYBIND; i++, vm++)
         {
             if (IS_INVALID_BUTTON(((ControllerButton *)&menu->controlMapping)[i / DIGITS_PER_KEYBIND]))
             {
-                vmList->flags.isVisibleOverride = false;
+                vm->flags.isVisibleOverride = false;
                 continue;
             }
-            vmList->flags.isVisibleOverride = true;
+            vm->flags.isVisibleOverride = true;
 
 #if BUILT_SINCE(102)
             mapping = ((ControllerButton *)&menu->controlMapping)[i / DIGITS_PER_KEYBIND];
@@ -290,14 +290,14 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
 #endif
             if (i % DIGITS_PER_KEYBIND == 0)
             {
-                g_AnmManager->SetSprite(vmList, mapping / 10 + ANM_SPRITE_TITLE01_START);
+                g_AnmManager->SetSprite(vm, mapping / 10 + ANM_SPRITE_TITLE01_START);
             }
             else
             {
-                g_AnmManager->SetSprite(vmList, mapping % 10 + ANM_SPRITE_TITLE01_START);
+                g_AnmManager->SetSprite(vm, mapping % 10 + ANM_SPRITE_TITLE01_START);
             }
-            vmList->baseSpriteId = vmList->spriteId;
-            DrawMenuItem(vmList, i / DIGITS_PER_KEYBIND, menu->cursor, menu->selectedColor, menu->unselectedColor,
+            vm->baseSpriteId = vm->spriteId;
+            DrawMenuItem(vm, i / DIGITS_PER_KEYBIND, menu->cursor, menu->selectedColor, menu->unselectedColor,
                          ARRAY_SIZE_SIGNED(menu->vms));
         }
 
@@ -439,9 +439,7 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
                 return CHAIN_CALLBACK_RESULT_CONTINUE_AND_REMOVE_JOB;
             }
             menu->menuState = STATE_DIFFICULTY_SELECT;
-            menu->minimumOpacity = 0;
-            menu->framesInactive = menu->framesActive;
-            menu->framesActive = 0;
+            MENU_FADE_REVERSE(menu, 0x00);
             if (g_GameManager.difficulty < EXTRA)
             {
                 for (i = 0; i < ARRAY_SIZE_SIGNED(menu->vms); i++)
@@ -473,57 +471,57 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
         break;
 
     case STATE_DIFFICULTY_SELECT:
-        vmList = &menu->vms[MENU_VMS_DIFFICULTY_SELECT];
+        vm = &menu->vms[MENU_VMS_DIFFICULTY_SELECT];
         if (g_GameManager.difficulty < EXTRA)
         {
             MoveCursor(menu, MAIN_GAME_DIFFICULTY_COUNT);
-            for (i = 0; i < MAIN_GAME_DIFFICULTY_COUNT; i++, vmList++)
+            for (i = 0; i < MAIN_GAME_DIFFICULTY_COUNT; i++, vm++)
             {
                 if (i != menu->cursor)
                 {
                     if (!g_Supervisor.IsHardwareBlendingDisabled())
                     {
-                        vmList->color = COLOR_SET_ALPHA(COLOR_BLACK, 0x60);
+                        vm->color = COLOR_SET_ALPHA(COLOR_BLACK, 0x60);
                     }
                     else
                     {
-                        vmList->color = COLOR_SET_ALPHA(COLOR_WHITE, 0x60);
+                        vm->color = COLOR_SET_ALPHA(COLOR_WHITE, 0x60);
                     }
-                    vmList->offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-                    vmList->colorInterpDuration = 0;
+                    vm->offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+                    vm->colorInterpDuration = 0;
                 }
                 else
                 {
                     if (!g_Supervisor.IsHardwareBlendingDisabled())
                     {
-                        vmList->color = COLOR_BLACK;
+                        vm->color = COLOR_BLACK;
                     }
                     else
                     {
-                        vmList->color = COLOR_WHITE;
+                        vm->color = COLOR_WHITE;
                     }
-                    vmList->offset = D3DXVECTOR3(-6.0f, -6.0f, 0.0f);
+                    vm->offset = D3DXVECTOR3(-6.0f, -6.0f, 0.0f);
                 }
             }
-            vmList->flags.isVisibleOverride = false;
+            vm->flags.isVisibleOverride = false;
         }
         else
         {
-            for (i = 0; i < MAIN_GAME_DIFFICULTY_COUNT; i++, vmList++)
+            for (i = 0; i < MAIN_GAME_DIFFICULTY_COUNT; i++, vm++)
             {
-                vmList->flags.isVisibleOverride = false;
+                vm->flags.isVisibleOverride = false;
             }
-            for (i = MAIN_GAME_DIFFICULTY_COUNT; i < DIFFICULTY_COUNT; i++, vmList++)
+            for (i = MAIN_GAME_DIFFICULTY_COUNT; i < DIFFICULTY_COUNT; i++, vm++)
             {
                 if (!g_Supervisor.IsHardwareBlendingDisabled())
                 {
-                    vmList->color = COLOR_BLACK;
+                    vm->color = COLOR_BLACK;
                 }
                 else
                 {
-                    vmList->color = COLOR_WHITE;
+                    vm->color = COLOR_WHITE;
                 }
-                vmList->offset = D3DXVECTOR3(-6.0f, -6.0f, 0.0f);
+                vm->offset = D3DXVECTOR3(-6.0f, -6.0f, 0.0f);
             }
         }
         if (WAS_PRESSED(TH_BUTTON_RETURNMENU))
@@ -564,15 +562,15 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
             g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
             if (g_GameManager.difficulty < EXTRA)
             {
-                vmList = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + menu->cursor];
-                vmList->pendingInterrupt = 8;
+                vm = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + menu->cursor];
+                vm->pendingInterrupt = 8;
                 g_GameManager.difficulty = menu->cursor;
                 menu->cursor = g_GameManager.character;
             }
             else
             {
-                vmList = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + EXTRA];
-                vmList->pendingInterrupt = 8;
+                vm = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + EXTRA];
+                vm->pendingInterrupt = 8;
                 g_GameManager.difficulty = EXTRA;
                 if (g_GameManager.HasExtraUnlocked(g_GameManager.character, SHOT_TYPE_A) ||
                     g_GameManager.HasExtraUnlocked(g_GameManager.character, SHOT_TYPE_B))
@@ -585,13 +583,13 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
                 }
             }
             g_Supervisor.cfg.lastSelectedDifficulty = g_GameManager.difficulty;
-            vmList = &menu->vms[MENU_VMS_CHARACTER_SELECT];
-            for (i = 0; i < CHARACTER_COUNT; i++, vmList += 2)
+            vm = &menu->vms[MENU_VMS_CHARACTER_SELECT];
+            for (i = 0; i < CHARACTER_COUNT; i++, vm += 2)
             {
                 if (i != menu->cursor)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
             break;
@@ -619,20 +617,20 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
                 goto extra_not_unlocked_for_character;
             }
             g_SoundPlayer.PlaySoundId(SOUND_MOVE_CURSOR);
-            vmList = &menu->vms[MENU_VMS_CHARACTER_SELECT];
-            for (i = 0; i < CHARACTER_COUNT; i++, vmList++)
+            vm = &menu->vms[MENU_VMS_CHARACTER_SELECT];
+            for (i = 0; i < CHARACTER_COUNT; i++, vm++)
             {
                 if (i == menu->cursor)
                 {
-                    vmList->pendingInterrupt = 9;
-                    vmList++;
-                    vmList->pendingInterrupt = 9;
+                    vm->pendingInterrupt = 9;
+                    vm++;
+                    vm->pendingInterrupt = 9;
                 }
                 else
                 {
-                    vmList->pendingInterrupt = 12;
-                    vmList++;
-                    vmList->pendingInterrupt = 12;
+                    vm->pendingInterrupt = 12;
+                    vm++;
+                    vm->pendingInterrupt = 12;
                 }
             }
         }
@@ -652,20 +650,20 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
                 goto extra_not_unlocked_for_character;
             }
             g_SoundPlayer.PlaySoundId(SOUND_MOVE_CURSOR);
-            vmList = &menu->vms[MENU_VMS_CHARACTER_SELECT];
-            for (i = 0; i < CHARACTER_COUNT; i++, vmList++)
+            vm = &menu->vms[MENU_VMS_CHARACTER_SELECT];
+            for (i = 0; i < CHARACTER_COUNT; i++, vm++)
             {
                 if (i == menu->cursor)
                 {
-                    vmList->pendingInterrupt = 10;
-                    vmList++;
-                    vmList->pendingInterrupt = 10;
+                    vm->pendingInterrupt = 10;
+                    vm++;
+                    vm->pendingInterrupt = 10;
                 }
                 else
                 {
-                    vmList->pendingInterrupt = 11;
-                    vmList++;
-                    vmList->pendingInterrupt = 11;
+                    vm->pendingInterrupt = 11;
+                    vm++;
+                    vm->pendingInterrupt = 11;
                 }
             }
         }
@@ -701,24 +699,24 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
             {
                 menu->vms[i].pendingInterrupt = 13;
             }
-            vmList = &menu->vms[g_GameManager.difficulty + MENU_VMS_DIFFICULTY_SELECT];
-            vmList->pendingInterrupt = 0;
-            vmList = &menu->vms[MENU_VMS_CHARACTER_SELECT];
-            for (i = 0; i < CHARACTER_COUNT; i++, vmList += 2)
+            vm = &menu->vms[g_GameManager.difficulty + MENU_VMS_DIFFICULTY_SELECT];
+            vm->pendingInterrupt = 0;
+            vm = &menu->vms[MENU_VMS_CHARACTER_SELECT];
+            for (i = 0; i < CHARACTER_COUNT; i++, vm += 2)
             {
                 if (i != menu->cursor)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
-            vmList = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
-            for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vmList += 2)
+            vm = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
+            for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vm += 2)
             {
                 if (i != menu->cursor)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
             g_GameManager.character = menu->cursor;
@@ -747,39 +745,39 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
         {
             menu->cursor = 1 - menu->cursor;
         }
-        vmList = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
-        for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vmList += 2)
+        vm = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
+        for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vm += 2)
         {
-            vmList[1].flags.colorOp = AnmColorOp_Add;
+            vm[1].flags.colorOp = AnmColorOp_Add;
         }
-        vmList = &menu->vms[MENU_VMS_SHOTTYPE_SELECT + g_GameManager.character * SHOTTYPES_PER_CHARACTER];
-        for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vmList++)
+        vm = &menu->vms[MENU_VMS_SHOTTYPE_SELECT + g_GameManager.character * SHOTTYPES_PER_CHARACTER];
+        for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vm++)
         {
-            vmList->flags.colorOp = AnmColorOp_Add;
-            vmList->flags.isVisible = true;
+            vm->flags.colorOp = AnmColorOp_Add;
+            vm->flags.isVisible = true;
             if (i != menu->cursor)
             {
                 if (!g_Supervisor.IsHardwareBlendingDisabled())
                 {
-                    vmList->color = COLOR_SET_ALPHA(COLOR_BLACK, 0xa0);
+                    vm->color = COLOR_SET_ALPHA(COLOR_BLACK, 0xa0);
                 }
                 else
                 {
-                    vmList->color = 0xa0d0d0d0;
+                    vm->color = 0xa0d0d0d0;
                 }
-                vmList->offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+                vm->offset = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
             }
             else
             {
                 if (!g_Supervisor.IsHardwareBlendingDisabled())
                 {
-                    vmList->color = 0xff202020;
+                    vm->color = 0xff202020;
                 }
                 else
                 {
-                    vmList->color = COLOR_WHITE;
+                    vm->color = COLOR_WHITE;
                 }
-                vmList->offset = D3DXVECTOR3(-6.0f, -6.0f, 0.0f);
+                vm->offset = D3DXVECTOR3(-6.0f, -6.0f, 0.0f);
             }
         }
         if (menu->stateTimer < 30)
@@ -794,27 +792,27 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
             {
                 menu->vms[i].pendingInterrupt = 7;
             }
-            vmList = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
-            for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vmList += 2)
+            vm = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
+            for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vm += 2)
             {
                 if (i != g_GameManager.character)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
-            vmList = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + g_GameManager.difficulty];
-            vmList->pendingInterrupt = 0;
+            vm = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + g_GameManager.difficulty];
+            vm->pendingInterrupt = 0;
             g_SoundPlayer.PlaySoundId(SOUND_MENU_CANCEL);
             g_GameManager.shotType = menu->cursor;
             menu->cursor = g_GameManager.character;
-            vmList = &menu->vms[MENU_VMS_CHARACTER_SELECT];
-            for (i = 0; i < CHARACTER_COUNT; i++, vmList += 2)
+            vm = &menu->vms[MENU_VMS_CHARACTER_SELECT];
+            for (i = 0; i < CHARACTER_COUNT; i++, vm += 2)
             {
                 if (i != menu->cursor)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
             break;
@@ -892,24 +890,24 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
             {
                 menu->vms[i].pendingInterrupt = 19;
             }
-            vmList = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + g_GameManager.difficulty];
-            vmList->pendingInterrupt = 0;
-            vmList = &menu->vms[MENU_VMS_CHARACTER_SELECT];
-            for (i = 0; i < CHARACTER_COUNT; i++, vmList += 2)
+            vm = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + g_GameManager.difficulty];
+            vm->pendingInterrupt = 0;
+            vm = &menu->vms[MENU_VMS_CHARACTER_SELECT];
+            for (i = 0; i < CHARACTER_COUNT; i++, vm += 2)
             {
                 if (i != g_GameManager.character)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
-            vmList = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
-            for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vmList += 2)
+            vm = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
+            for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vm += 2)
             {
                 if (i != g_GameManager.character)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
             menu->cursor = g_GameManager.menuCursorBackup;
@@ -951,24 +949,24 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
             {
                 menu->vms[i].pendingInterrupt = 13;
             }
-            vmList = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + g_GameManager.difficulty];
-            vmList->pendingInterrupt = 0;
-            vmList = &menu->vms[MENU_VMS_CHARACTER_SELECT];
-            for (i = 0; i < CHARACTER_COUNT; i++, vmList += 2)
+            vm = &menu->vms[MENU_VMS_DIFFICULTY_SELECT + g_GameManager.difficulty];
+            vm->pendingInterrupt = 0;
+            vm = &menu->vms[MENU_VMS_CHARACTER_SELECT];
+            for (i = 0; i < CHARACTER_COUNT; i++, vm += 2)
             {
                 if (i != g_GameManager.character)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
-            vmList = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
-            for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vmList += 2)
+            vm = &menu->vms[MENU_VMS_SHOTTYPE_SELECT];
+            for (i = 0; i < SHOTTYPES_PER_CHARACTER; i++, vm += 2)
             {
                 if (i != g_GameManager.character)
                 {
-                    vmList[0].pendingInterrupt = 0;
-                    vmList[1].pendingInterrupt = 0;
+                    vm[0].pendingInterrupt = 0;
+                    vm[1].pendingInterrupt = 0;
                 }
             }
             menu->cursor = g_GameManager.shotType;
@@ -1194,10 +1192,7 @@ BOOL MainMenu::OnUpdateTitleScreen()
     }
     this->vms[this->cursor].offset = D3DXVECTOR3(-6.0f, -6.0f, 0.0f);
 
-    this->minimumOpacity = 0;
-    this->menuTextColor = COLOR_MENU_ACTIVE_BACKGROUND;
-    this->numFramesSinceActive = 0;
-    this->framesActive = 60;
+    MENU_FADE(this, 60, 0x00, 0x40);
     return false;
 }
 
@@ -1252,10 +1247,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                     g_Supervisor.cfg.lastSelectedDifficulty = NORMAL;
                 }
                 this->stateTimer = 0;
-                this->minimumOpacity = 0x40000000;
-                this->menuTextColor = COLOR_BLACK;
-                this->numFramesSinceActive = 0;
-                this->framesActive = 60;
+                MENU_FADE(this, 60, 0x40, 0xff);
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 break;
 
@@ -1274,10 +1266,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                     g_GameManager.isInPracticeMode = false;
                     g_GameManager.difficulty = EXTRA;
                     this->stateTimer = 0;
-                    this->minimumOpacity = 0x40000000;
-                    this->menuTextColor = COLOR_BLACK;
-                    this->numFramesSinceActive = 0;
-                    this->framesActive = 60;
+                    MENU_FADE(this, 60, 0x40, 0xff);
                     g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 }
                 else
@@ -1303,10 +1292,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                     g_Supervisor.cfg.lastSelectedDifficulty = NORMAL;
                 }
                 this->stateTimer = 0;
-                this->minimumOpacity = 0x40000000;
-                this->menuTextColor = COLOR_BLACK;
-                this->numFramesSinceActive = 0;
-                this->framesActive = 60;
+                MENU_FADE(this, 60, 0x40, 0xff);
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 break;
 
@@ -1318,10 +1304,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                 this->menuState = STATE_REPLAY_SELECT_INIT;
                 g_GameManager.isInPracticeMode = false;
                 this->stateTimer = 0;
-                this->minimumOpacity = 0x40000000;
-                this->menuTextColor = COLOR_BLACK;
-                this->numFramesSinceActive = 0;
-                this->framesActive = 60;
+                MENU_FADE(this, 60, 0x40, 0xff);
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 break;
 
@@ -1332,10 +1315,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                 }
                 this->menuState = STATE_RESULTS;
                 this->stateTimer = 0;
-                this->minimumOpacity = 0x40000000;
-                this->menuTextColor = COLOR_BLACK;
-                this->numFramesSinceActive = 0;
-                this->framesActive = 60;
+                MENU_FADE(this, 60, 0x40, 0xff);
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 break;
 
@@ -1393,10 +1373,10 @@ ZunResult MainMenu::OnUpdateMainMenu()
     return ZUN_SUCCESS;
 }
 
-#pragma var_order(anmVm, i, replayFileHandle, replayFileIdx, replayData, replayFilePath, replayFileInfo)
+#pragma var_order(vm, i, replayFileHandle, replayFileIdx, replayData, replayFilePath, replayFileInfo)
 BOOL MainMenu::OnUpdateReplaySelect()
 {
-    AnmVm *anmVm;
+    AnmVm *vm;
     i32 i;
     HANDLE replayFileHandle;
     u32 replayFileIdx;
@@ -1472,14 +1452,12 @@ BOOL MainMenu::OnUpdateReplaySelect()
                 FindClose(replayFileHandle);
                 _chdir("../");
                 this->replayFilesNum = replayFileIdx;
-                this->minimumOpacity = 0;
-                this->framesInactive = this->framesActive;
-                this->framesActive = 0;
+                MENU_FADE_REVERSE(this, 0x00);
                 this->menuState = STATE_REPLAY_SELECT_CHOOSE_REPLAY;
-                anmVm = this->vms;
-                for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, anmVm++)
+                vm = this->vms;
+                for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
                 {
-                    anmVm->pendingInterrupt = 15;
+                    vm->pendingInterrupt = 15;
                 }
                 this->cursor = 0;
             }
@@ -1507,13 +1485,13 @@ BOOL MainMenu::OnUpdateReplaySelect()
             if (WAS_PRESSED(TH_BUTTON_SELECTMENU))
             {
                 this->menuState = STATE_REPLAY_SELECT_CHOOSE_STAGE;
-                anmVm = &(this->vms[MENU_VMS_REPLAY + 1]);
-                for (i = 0; i < 25; i++, anmVm++)
+                vm = &(this->vms[MENU_VMS_REPLAY + 1]);
+                for (i = 0; i < 25; i++, vm++)
                 {
-                    anmVm->pendingInterrupt = 17;
+                    vm->pendingInterrupt = 17;
                 }
-                anmVm = &this->vms[(MENU_VMS_REPLAY + 3) + this->chosenReplay];
-                anmVm->pendingInterrupt = 16;
+                vm = &this->vms[(MENU_VMS_REPLAY + 3) + this->chosenReplay];
+                vm->pendingInterrupt = 16;
                 this->stateTimer = 0;
                 this->cursor = 0;
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
@@ -1621,10 +1599,10 @@ BOOL MainMenu::OnUpdateReplaySelect()
             }
             g_SoundPlayer.PlaySoundId(SOUND_MENU_CANCEL);
             this->menuState = STATE_REPLAY_SELECT_CHOOSE_REPLAY;
-            anmVm = this->vms;
-            for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, anmVm++)
+            vm = this->vms;
+            for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
             {
-                anmVm->pendingInterrupt = 15;
+                vm->pendingInterrupt = 15;
             }
             this->cursor = this->chosenReplay;
         }
@@ -1805,14 +1783,14 @@ void MainMenu::ColorMenuItem(AnmVm *vm, i32 item, i32 subItem, i32 subItemSelect
     }
 }
 
-#pragma var_order(i, optionsVm)
+#pragma var_order(i, vm)
 BOOL MainMenu::OnUpdateOptionsMenu()
 {
-    AnmVm *optionsVm;
+    AnmVm *vm;
     i32 i;
 
     MoveCursor(this, ENUM_VALUE_COUNT(OptionsChoices));
-    optionsVm = &this->vms[8];
+    vm = &this->vms[8];
     for (i = 0; i < ENUM_VALUE_COUNT(OptionsChoices); i++)
     {
         if (i >= 5 && i <= 7)
@@ -1821,38 +1799,38 @@ BOOL MainMenu::OnUpdateOptionsMenu()
         }
         else
         {
-            this->ColorMenuItem(optionsVm, i, i, this->cursor);
-            optionsVm++;
+            this->ColorMenuItem(vm, i, i, this->cursor);
+            vm++;
         }
     }
 
-    for (i = 0; i < 5; i++, optionsVm++)
+    for (i = 0; i < 5; i++, vm++)
     {
-        this->ColorMenuItem(optionsVm, OPTIONS_CURSOR_LIFE_COUNT, i, g_Supervisor.cfg.lifeCount);
+        this->ColorMenuItem(vm, OPTIONS_CURSOR_LIFE_COUNT, i, g_Supervisor.cfg.lifeCount);
     }
 
-    for (i = 0; i < 4; i++, optionsVm++)
+    for (i = 0; i < 4; i++, vm++)
     {
-        this->ColorMenuItem(optionsVm, OPTIONS_CURSOR_BOMB_COUNT, i, g_Supervisor.cfg.bombCount);
+        this->ColorMenuItem(vm, OPTIONS_CURSOR_BOMB_COUNT, i, g_Supervisor.cfg.bombCount);
     }
-    for (i = 0; i < ENUM_VALUE_COUNT(ConfigColorMode); i++, optionsVm++)
+    for (i = 0; i < ENUM_VALUE_COUNT(ConfigColorMode); i++, vm++)
     {
-        this->ColorMenuItem(optionsVm, OPTIONS_CURSOR_COLOR_MODE, i, g_Supervisor.cfg.colorMode);
+        this->ColorMenuItem(vm, OPTIONS_CURSOR_COLOR_MODE, i, g_Supervisor.cfg.colorMode);
     }
-    for (i = 0; i < ENUM_VALUE_COUNT(SfxMode); i++, optionsVm++)
+    for (i = 0; i < ENUM_VALUE_COUNT(SfxMode); i++, vm++)
     {
-        this->ColorMenuItem(optionsVm, OPTIONS_CURSOR_PLAY_SOUNDS, i, g_Supervisor.cfg.playSounds);
+        this->ColorMenuItem(vm, OPTIONS_CURSOR_PLAY_SOUNDS, i, g_Supervisor.cfg.playSounds);
     }
-    optionsVm = &this->vms[MENU_VMS_SCREEN_MODE + 5];
+    vm = &this->vms[MENU_VMS_SCREEN_MODE + 5];
 
-    for (i = 0; i < ENUM_VALUE_COUNT(MusicMode); i++, optionsVm++)
+    for (i = 0; i < ENUM_VALUE_COUNT(MusicMode); i++, vm++)
     {
-        this->ColorMenuItem(optionsVm, OPTIONS_CURSOR_MUSIC_MODE, i, g_Supervisor.cfg.musicMode);
+        this->ColorMenuItem(vm, OPTIONS_CURSOR_MUSIC_MODE, i, g_Supervisor.cfg.musicMode);
     }
-    optionsVm = &this->vms[MENU_VMS_SCREEN_MODE + 3];
-    for (i = 0; i < ENUM_VALUE_COUNT(WindowedMode); i++, optionsVm++)
+    vm = &this->vms[MENU_VMS_SCREEN_MODE + 3];
+    for (i = 0; i < ENUM_VALUE_COUNT(WindowedMode); i++, vm++)
     {
-        this->ColorMenuItem(optionsVm, OPTIONS_CURSOR_WINDOW_MODE, i, this->newWindowMode);
+        this->ColorMenuItem(vm, OPTIONS_CURSOR_WINDOW_MODE, i, this->newWindowMode);
     }
     if (this->stateTimer >= 32)
     {
@@ -2086,7 +2064,7 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
     AnmVm *vm;
     i32 i;
     FloatRect window;
-    u32 alpha;
+    u32 alphaDiff;
 
     vm = menu->vms;
     window.left = 0.0f;
@@ -2099,24 +2077,22 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
     }
     g_AnmManager->ClearTexture();
     g_AnmManager->CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
-    if (menu->framesActive != 0)
+    if (menu->fadeDuration != 0)
     {
-        if (menu->numFramesSinceActive < menu->framesActive)
+        if (menu->fadeTimer < menu->fadeDuration)
         {
-            menu->numFramesSinceActive++;
+            menu->fadeTimer++;
         }
-        alpha = COLOR_ALPHA(menu->menuTextColor) - COLOR_ALPHA(menu->minimumOpacity);
+        alphaDiff = COLOR_ALPHA(menu->fadeColorMax) - COLOR_ALPHA(menu->fadeColorMin);
         ScreenEffect_DrawRect(
-            &window, COLOR_SET_ALPHA(menu->menuTextColor, alpha * menu->numFramesSinceActive / menu->framesActive +
-                                                              COLOR_ALPHA(menu->minimumOpacity)));
+            &window, COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeDuration + COLOR_ALPHA(menu->fadeColorMin)));
     }
-    else if (menu->numFramesSinceActive != 0)
+    else if (menu->fadeTimer != 0)
     {
-        menu->numFramesSinceActive--;
-        alpha = COLOR_ALPHA(menu->menuTextColor) - COLOR_ALPHA(menu->minimumOpacity);
+        menu->fadeTimer--;
+        alphaDiff = COLOR_ALPHA(menu->fadeColorMax) - COLOR_ALPHA(menu->fadeColorMin);
         ScreenEffect_DrawRect(
-            &window, COLOR_SET_ALPHA(menu->menuTextColor, alpha * menu->numFramesSinceActive / menu->framesInactive +
-                                                              COLOR_ALPHA(menu->minimumOpacity)));
+            &window, COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeReverseDuration + COLOR_ALPHA(menu->fadeColorMin)));
     }
     for (i = 0; i < MENU_VMS_REPLAY + 2; i++, vm++)
     {
@@ -2349,10 +2325,7 @@ static ZunResult MainMenu_AddedCallback(MainMenu *menu)
         menu->unselectedColor = COLOR_TRANSPARENT_WHITE;
         menu->selectedColor = COLOR_WHITE;
     }
-    menu->minimumOpacity = 0;
-    menu->menuTextColor = 0x40000000;
-    menu->numFramesSinceActive = 0;
-    menu->framesActive = 0;
+    MENU_FADE(menu, 0, 0x00, 0x40);
     menu->unk_10f28 = 0x10;
     menu->currentReplay = NULL;
     ScoreDat *scoredat = OpenScore("score.dat");

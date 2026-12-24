@@ -2052,7 +2052,7 @@ ZunResult MainMenu::OnDrawDefault()
     return ZUN_SUCCESS;
 }
 
-#pragma var_order(alpha, window, i, vm)
+#pragma var_order(alphaDiff, window, i, vm)
 ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
 {
     AnmVm *vm;
@@ -2106,6 +2106,7 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
     case STATE_REPLAY_SELECT_EXIT:
     case STATE_REPLAY_SELECT_CHOOSE_STAGE:
         menu->OnDrawReplaySelect();
+        // fallthrough
     default:
         menu->OnDrawDefault();
     }

@@ -1451,7 +1451,7 @@ BOOL MainMenu::OnUpdateReplaySelect()
                 }
                 FindClose(replayFileHandle);
                 _chdir("../");
-                this->replayFilesNum = replayFileIdx;
+                this->replayFileCount = replayFileIdx;
                 MENU_FADE_REVERSE(this, 0x00);
                 this->menuState = STATE_REPLAY_SELECT_CHOOSE_REPLAY;
                 vm = this->vms;
@@ -1478,9 +1478,9 @@ BOOL MainMenu::OnUpdateReplaySelect()
         {
             break;
         }
-        if (this->replayFilesNum != NULL)
+        if (this->replayFileCount != 0)
         {
-            MoveCursor(this, this->replayFilesNum);
+            MoveCursor(this, this->replayFileCount);
             this->chosenReplay = this->cursor;
             if (WAS_PRESSED(TH_BUTTON_SELECTMENU))
             {
@@ -1610,24 +1610,21 @@ BOOL MainMenu::OnUpdateReplaySelect()
     return false;
 }
 
-#pragma var_order(vm, i, replayAmount)
+#pragma var_order(vm, i, firstReplayOnPage)
 ZunResult MainMenu::OnDrawReplaySelect()
 {
     static const char *g_StageList[] = {"Stage1", "Stage2", "Stage3", "Stage4", "Stage5", "Stage6", "Extra "};
     static const char *g_ShortCharacterList[] = {"ReimuA ", "ReimuB ", "MarisaA", "MarisaB"};
     static const char *g_DifficultyList[] = {"Easy   ", "Normal ", "Hard   ", "Lunatic", "Extra  "};
 
-    i32 replayAmount;
-    i32 i;
-    AnmVm *vm;
-
-    vm = &this->vms[MENU_VMS_REPLAY + 2];
+    AnmVm *vm = &this->vms[MENU_VMS_REPLAY + 2];
     g_AsciiManager.Printf(&vm->pos, "No.   Name      Date     Player   Rank");
 
-    for (i = this->chosenReplay - this->chosenReplay % REPLAYS_PER_PAGE, replayAmount = i;
-         i < replayAmount + REPLAYS_PER_PAGE; i++)
+    i32 i = this->chosenReplay - this->chosenReplay % REPLAYS_PER_PAGE;
+    i32 firstReplayOnPage = i;
+    for (; i < firstReplayOnPage + REPLAYS_PER_PAGE; i++)
     {
-        if (i >= this->replayFilesNum)
+        if (i >= this->replayFileCount)
         {
             break;
         }
@@ -1645,9 +1642,7 @@ ZunResult MainMenu::OnDrawReplaySelect()
         }
         else
         {
-            BOOL isSelected = (i == this->chosenReplay);
-            g_AsciiManager.SetIsSelected(isSelected);
-
+            g_AsciiManager.SetIsSelected(i == this->chosenReplay);
             if (i == this->chosenReplay)
             {
                 g_AsciiManager.color = COLOR_WHITE;
@@ -1662,7 +1657,7 @@ ZunResult MainMenu::OnDrawReplaySelect()
                               this->replayFileData[i].date, g_ShortCharacterList[this->replayFileData[i].shottypeId],
                               g_DifficultyList[this->replayFileData[i].difficulty]);
     }
-    if (this->menuState == STATE_REPLAY_SELECT_CHOOSE_STAGE && this->currentReplay)
+    if (this->menuState == STATE_REPLAY_SELECT_CHOOSE_STAGE && this->currentReplay != NULL)
     {
         g_AsciiManager.color = COLOR_WHITE;
         g_AsciiManager.SetIsSelected(false);
@@ -1674,11 +1669,11 @@ ZunResult MainMenu::OnDrawReplaySelect()
         g_AsciiManager.Printf(&vm->pos, "Stage  LastScore");
 
 #if BUILT_SINCE(102g)
-        for (i = 0; i < 7; i++)
+        for (i = 0; i < STAGE_COUNT; i++)
 #else
         // Builds prior to 1.02g (including 1.02d and 1.02f) had a bug where stage details on replay pages after the
         // first were not displayed.
-        for (i = this->chosenReplay - this->chosenReplay % REPLAYS_PER_PAGE; i < 7; i++)
+        for (i = this->chosenReplay - this->chosenReplay % REPLAYS_PER_PAGE; i < STAGE_COUNT; i++)
 #endif
         {
             vm++;
@@ -1695,8 +1690,7 @@ ZunResult MainMenu::OnDrawReplaySelect()
             }
             else
             {
-                BOOL isSelected = (i == this->cursor);
-                g_AsciiManager.SetIsSelected(isSelected);
+                g_AsciiManager.SetIsSelected(i == this->cursor);
                 if (i == this->cursor)
                 {
                     g_AsciiManager.color = COLOR_WHITE;
@@ -1706,7 +1700,7 @@ ZunResult MainMenu::OnDrawReplaySelect()
                     g_AsciiManager.color = COLOR_GREY;
                 }
             }
-            if (this->currentReplay->stageReplayData[i])
+            if (this->currentReplay->stageReplayData[i] != NULL)
             {
                 g_AsciiManager.Printf(&vm->pos, "%s %9d", g_StageList[i],
                                       this->currentReplay->stageReplayData[i]->score);

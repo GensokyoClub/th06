@@ -34,7 +34,7 @@ struct MainMenu
     unreferenced_fields(0x40);
     u32 unk_81e4;
     i32 chosenReplay;
-    i32 replayFilesNum;
+    i32 replayFileCount;
     i32 menuState;
     i32 stateTimer;
     i32 idleFrames;

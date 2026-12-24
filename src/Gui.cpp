@@ -271,8 +271,7 @@ ChainCallbackResult Gui_OnDraw(Gui *gui)
     if (gui->impl->fullPowerMode.isShown)
     {
         g_AsciiManager.SetColor(COLOR_PALE_BLUE);
-        g_AsciiManager.Printf(&gui->impl->fullPowerMode.pos, "Full Power Mode!!",
-                                     gui->impl->fullPowerMode.fmtArg);
+        g_AsciiManager.Printf(&gui->impl->fullPowerMode.pos, "Full Power Mode!!", gui->impl->fullPowerMode.fmtArg);
         g_AsciiManager.SetColor(COLOR_WHITE);
     }
     if (gui->impl->spellCardBonus.isShown)

@@ -1812,17 +1812,17 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
                 if (ShootScoreListNodeA->data->stage <= 6)
                 {
                     g_AsciiManager.Printf(&pos, "%8s %9d(%d)", ShootScoreListNodeA->data->name,
-                                                 ShootScoreListNodeA->data->score, ShootScoreListNodeA->data->stage);
+                                          ShootScoreListNodeA->data->score, ShootScoreListNodeA->data->stage);
                 }
                 else if (ShootScoreListNodeA->data->stage == ExtraStage)
                 {
                     g_AsciiManager.Printf(&pos, "%8s %9d(1)", ShootScoreListNodeA->data->name,
-                                                 ShootScoreListNodeA->data->score);
+                                          ShootScoreListNodeA->data->score);
                 }
                 else
                 {
                     g_AsciiManager.Printf(&pos, "%8s %9d(C)", ShootScoreListNodeA->data->name,
-                                                 ShootScoreListNodeA->data->score);
+                                          ShootScoreListNodeA->data->score);
                 }
                 pos[0] += 300.0f;
                 if (resultScreen->state == RESULT_SCREEN_STATE_WRITING_HIGHSCORE_NAME)
@@ -1857,17 +1857,17 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
                 if (ShootScoreListNodeB->data->stage <= 6)
                 {
                     g_AsciiManager.Printf(&pos, "%8s %9d(%d)", ShootScoreListNodeB->data->name,
-                                                 ShootScoreListNodeB->data->score, ShootScoreListNodeB->data->stage);
+                                          ShootScoreListNodeB->data->score, ShootScoreListNodeB->data->stage);
                 }
                 else if (ShootScoreListNodeB->data->stage == ExtraStage)
                 {
                     g_AsciiManager.Printf(&pos, "%8s %9d(1)", ShootScoreListNodeB->data->name,
-                                                 ShootScoreListNodeB->data->score);
+                                          ShootScoreListNodeB->data->score);
                 }
                 else
                 {
                     g_AsciiManager.Printf(&pos, "%8s %9d(C)", ShootScoreListNodeB->data->name,
-                                                 ShootScoreListNodeB->data->score);
+                                          ShootScoreListNodeB->data->score);
                 }
                 pos[0] -= 336.0f;
                 pos[1] += 18.0f;
@@ -1910,7 +1910,7 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
                 pos[0] += 368.0f;
 
                 g_AsciiManager.Printf(&pos, "%3d/%3d", g_GameManager.catk[spellcardId].captures,
-                                             g_GameManager.catk[spellcardId].attempts);
+                                      g_GameManager.catk[spellcardId].attempts);
                 pos[0] -= 368.0f;
                 pos[1] += 30.0f;
             }
@@ -2002,9 +2002,9 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
             }
             if (resultScreen->state == RESULT_SCREEN_STATE_WRITING_REPLAY_NAME)
             {
-                g_AsciiManager.Printf(
-                    &pos, "No.%.2d %8s %8s %7s %9d", i + 1, resultScreen->replayName, resultScreen->defaultReplay.date,
-                    g_ShortCharacterList2[CURRENT_SHOTTYPE()], resultScreen->defaultReplay.score);
+                g_AsciiManager.Printf(&pos, "No.%.2d %8s %8s %7s %9d", i + 1, resultScreen->replayName,
+                                      resultScreen->defaultReplay.date, g_ShortCharacterList2[CURRENT_SHOTTYPE()],
+                                      resultScreen->defaultReplay.score);
                 g_AsciiManager.SetColor(COLOR_BARELY_BLUE);
 
                 *(u32 *)&name[0] = *(u32 *)"    ";
@@ -2022,9 +2022,9 @@ static ChainCallbackResult ResultScreen_OnDraw(ResultScreen *resultScreen)
             else
             {
                 g_AsciiManager.Printf(&pos, "No.%.2d %8s %8s %7s %9d", i + 1, resultScreen->replays[i].name,
-                                             resultScreen->replays[i].date,
-                                             g_ShortCharacterList2[resultScreen->replays[i].shottypeId],
-                                             resultScreen->replays[i].score);
+                                      resultScreen->replays[i].date,
+                                      g_ShortCharacterList2[resultScreen->replays[i].shottypeId],
+                                      resultScreen->replays[i].score);
             }
         }
     }

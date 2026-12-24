@@ -303,8 +303,10 @@ void BombReimuBCalc(Player *player)
             g_AnmManager->RunAnm(&player->bomb.vms[i]);
             if (player->bomb.timer.HasTicked() && !MULTIPLE_OF((i32)player->bomb.timer, 2))
             {
-                player->cancelRegions[i].position.x = player->bomb.projectilePosition[i].x + player->bomb.vms[i].offset.x;
-                player->cancelRegions[i].position.y = player->bomb.projectilePosition[i].y + player->bomb.vms[i].offset.y;
+                player->cancelRegions[i].position.x =
+                    player->bomb.projectilePosition[i].x + player->bomb.vms[i].offset.x;
+                player->cancelRegions[i].position.y =
+                    player->bomb.projectilePosition[i].y + player->bomb.vms[i].offset.y;
                 player->damageRegionSize[i].x = player->cancelRegions[i].size.x;
                 player->damageRegionSize[i].y = player->cancelRegions[i].size.y;
                 player->damageRegionPosition[i] = player->bomb.projectilePosition[i] + player->bomb.vms[i].offset;

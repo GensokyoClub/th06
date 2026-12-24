@@ -845,7 +845,7 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
                 g_Supervisor.curState = SUPERVISOR_STATE_GAMEMANAGER;
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 g_GameManager.isInReplay = false;
-                
+
                 f32 averageRefreshRate = 0.0f;
                 if (menu->refreshRateSampleCount >= 2)
                 {
@@ -1680,10 +1680,9 @@ ZunResult MainMenu::OnDrawReplaySelect()
             }
         }
 
-        g_AsciiManager.Printf(&vm->pos, "%s %8s  %8s %7s  %7s", this->replayNames[i],
-                                     this->replayFileData[i].name, this->replayFileData[i].date,
-                                     g_ShortCharacterList[this->replayFileData[i].shottypeId],
-                                     g_DifficultyList[this->replayFileData[i].difficulty]);
+        g_AsciiManager.Printf(&vm->pos, "%s %8s  %8s %7s  %7s", this->replayNames[i], this->replayFileData[i].name,
+                              this->replayFileData[i].date, g_ShortCharacterList[this->replayFileData[i].shottypeId],
+                              g_DifficultyList[this->replayFileData[i].difficulty]);
     }
     if (this->menuState == STATE_REPLAY_SELECT_CHOOSE_STAGE && this->currentReplay)
     {
@@ -1732,7 +1731,7 @@ ZunResult MainMenu::OnDrawReplaySelect()
             if (this->currentReplay->stageReplayData[i])
             {
                 g_AsciiManager.Printf(&vm->pos, "%s %9d", g_StageList[i],
-                                             this->currentReplay->stageReplayData[i]->score);
+                                      this->currentReplay->stageReplayData[i]->score);
             }
             else
             {
@@ -2073,7 +2072,7 @@ ZunResult MainMenu::OnDrawDefault()
                 g_AsciiManager.color = COLOR_SET_ALPHA(0x0080C0C0, alpha >> 1);
             }
             g_AsciiManager.Printf(&textPos, "STAGE %d  %.9d", i + 1,
-                                         g_GameManager.pscr[shottype][i][g_GameManager.difficulty].score);
+                                  g_GameManager.pscr[shottype][i][g_GameManager.difficulty].score);
             textPos.y += 24.0f;
         }
         g_AsciiManager.color = COLOR_WHITE;
@@ -2107,17 +2106,17 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
             menu->numFramesSinceActive++;
         }
         alpha = COLOR_ALPHA(menu->menuTextColor) - COLOR_ALPHA(menu->minimumOpacity);
-        ScreenEffect_DrawRect(&window, COLOR_SET_ALPHA(menu->menuTextColor,
-                                                       alpha * menu->numFramesSinceActive / menu->framesActive +
-                                                           COLOR_ALPHA(menu->minimumOpacity)));
+        ScreenEffect_DrawRect(
+            &window, COLOR_SET_ALPHA(menu->menuTextColor, alpha * menu->numFramesSinceActive / menu->framesActive +
+                                                              COLOR_ALPHA(menu->minimumOpacity)));
     }
     else if (menu->numFramesSinceActive != 0)
     {
         menu->numFramesSinceActive--;
         alpha = COLOR_ALPHA(menu->menuTextColor) - COLOR_ALPHA(menu->minimumOpacity);
-        ScreenEffect_DrawRect(&window, COLOR_SET_ALPHA(menu->menuTextColor, alpha * menu->numFramesSinceActive /
-                                                                                    menu->framesInactive +
-                                                                                COLOR_ALPHA(menu->minimumOpacity)));
+        ScreenEffect_DrawRect(
+            &window, COLOR_SET_ALPHA(menu->menuTextColor, alpha * menu->numFramesSinceActive / menu->framesInactive +
+                                                              COLOR_ALPHA(menu->minimumOpacity)));
     }
     for (i = 0; i < MENU_VMS_REPLAY + 2; i++, vm++)
     {

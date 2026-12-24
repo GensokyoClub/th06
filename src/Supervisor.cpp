@@ -704,8 +704,10 @@ ZunResult Supervisor::LoadConfig(const char *path)
     {
         g_Supervisor.cfg = *data;
         if (g_Supervisor.cfg.lifeCount >= 5 || g_Supervisor.cfg.bombCount >= 4 ||
-            g_Supervisor.cfg.colorMode >= ENUM_VALUE_COUNT(ConfigColorMode) || g_Supervisor.cfg.musicMode >= ENUM_VALUE_COUNT(MusicMode) ||
-            g_Supervisor.cfg.lastSelectedDifficulty >= DIFFICULTY_COUNT || g_Supervisor.cfg.playSounds >= ENUM_VALUE_COUNT(SfxMode) ||
+            g_Supervisor.cfg.colorMode >= ENUM_VALUE_COUNT(ConfigColorMode) ||
+            g_Supervisor.cfg.musicMode >= ENUM_VALUE_COUNT(MusicMode) ||
+            g_Supervisor.cfg.lastSelectedDifficulty >= DIFFICULTY_COUNT ||
+            g_Supervisor.cfg.playSounds >= ENUM_VALUE_COUNT(SfxMode) ||
             g_Supervisor.cfg.windowMode >= ENUM_VALUE_COUNT(WindowedMode) || g_Supervisor.cfg.frameskipConfig >= 3 ||
 #if BUILT_SINCE(102)
             g_Supervisor.cfg.version != CONFIG_VERSION ||

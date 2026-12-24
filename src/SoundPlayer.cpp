@@ -78,17 +78,17 @@ const char *g_SoundEffectFiles[] = {
 
 SoundPlayer g_SoundPlayer;
 
-#define DELAY_MS(ms) \
-__pragma(var_order(curTime, startTime, waitTime)) \
-{ \
-    DWORD startTime = timeGetTime(); \
-    DWORD curTime = startTime; \
-    u32 waitTime = (ms); \
-    while (curTime < startTime + waitTime && curTime >= startTime) \
-    { \
-        curTime = timeGetTime(); \
-    } \
-}
+#define DELAY_MS(ms)                                                                                                   \
+    __pragma(var_order(curTime, startTime, waitTime))                                                                  \
+    {                                                                                                                  \
+        DWORD startTime = timeGetTime();                                                                               \
+        DWORD curTime = startTime;                                                                                     \
+        u32 waitTime = (ms);                                                                                           \
+        while (curTime < startTime + waitTime && curTime >= startTime)                                                 \
+        {                                                                                                              \
+            curTime = timeGetTime();                                                                                   \
+        }                                                                                                              \
+    }
 
 #pragma var_order(bufDesc, audioBuffer2Start, audioBuffer2Len, audioBuffer1Len, audioBuffer1Start, wavFormat)
 ZunResult SoundPlayer::InitializeDSound(HWND gameWindow)

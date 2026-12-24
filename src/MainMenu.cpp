@@ -2084,15 +2084,17 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
             menu->fadeTimer++;
         }
         alphaDiff = COLOR_ALPHA(menu->fadeColorMax) - COLOR_ALPHA(menu->fadeColorMin);
-        ScreenEffect_DrawRect(
-            &window, COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeDuration + COLOR_ALPHA(menu->fadeColorMin)));
+        ScreenEffect_DrawRect(&window,
+                              COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeDuration +
+                                                                      COLOR_ALPHA(menu->fadeColorMin)));
     }
     else if (menu->fadeTimer != 0)
     {
         menu->fadeTimer--;
         alphaDiff = COLOR_ALPHA(menu->fadeColorMax) - COLOR_ALPHA(menu->fadeColorMin);
         ScreenEffect_DrawRect(
-            &window, COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeReverseDuration + COLOR_ALPHA(menu->fadeColorMin)));
+            &window, COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeReverseDuration +
+                                                             COLOR_ALPHA(menu->fadeColorMin)));
     }
     for (i = 0; i < MENU_VMS_REPLAY + 2; i++, vm++)
     {

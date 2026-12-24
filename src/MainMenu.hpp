@@ -39,15 +39,15 @@ struct MainMenu
     i32 stateTimer;
     i32 idleFrames;
 
-#define MENU_FADE(menu, duration, low, high) \
-    (menu)->fadeColorMin = (low) << COLOR_ALPHA_SHIFT; \
-    (menu)->fadeColorMax = (high) << COLOR_ALPHA_SHIFT; \
-    (menu)->fadeTimer = 0; \
+#define MENU_FADE(menu, duration, low, high)                                                                           \
+    (menu)->fadeColorMin = (low) << COLOR_ALPHA_SHIFT;                                                                 \
+    (menu)->fadeColorMax = (high) << COLOR_ALPHA_SHIFT;                                                                \
+    (menu)->fadeTimer = 0;                                                                                             \
     (menu)->fadeDuration = (duration)
 
-#define MENU_FADE_REVERSE(menu, low) \
-    (menu)->fadeColorMin = (low); \
-    (menu)->fadeReverseDuration = (menu)->fadeDuration; \
+#define MENU_FADE_REVERSE(menu, low)                                                                                   \
+    (menu)->fadeColorMin = (low);                                                                                      \
+    (menu)->fadeReverseDuration = (menu)->fadeDuration;                                                                \
     (menu)->fadeDuration = 0
 
     D3DCOLOR fadeColorMin;

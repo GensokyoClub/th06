@@ -439,7 +439,7 @@ ChainCallbackResult MainMenu_OnUpdate(MainMenu *menu)
                 return CHAIN_CALLBACK_RESULT_CONTINUE_AND_REMOVE_JOB;
             }
             menu->menuState = STATE_DIFFICULTY_SELECT;
-            MENU_FADE_REVERSE(menu, 0x00);
+            MENU_FADE_BACK_IN(menu);
             if (g_GameManager.difficulty < EXTRA)
             {
                 for (i = 0; i < ARRAY_SIZE_SIGNED(menu->vms); i++)
@@ -1192,7 +1192,7 @@ BOOL MainMenu::OnUpdateTitleScreen()
     }
     this->vms[this->cursor].offset = D3DXVECTOR3(-6.0f, -6.0f, 0.0f);
 
-    MENU_FADE(this, 60, 0x00, 0x40);
+    MENU_FADE_OUT(this, 60, 0x00, 0x40);
     return false;
 }
 
@@ -1247,7 +1247,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                     g_Supervisor.cfg.lastSelectedDifficulty = NORMAL;
                 }
                 this->stateTimer = 0;
-                MENU_FADE(this, 60, 0x40, 0xff);
+                MENU_FADE_OUT(this, 60, 0x40, 0xff);
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 break;
 
@@ -1266,7 +1266,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                     g_GameManager.isInPracticeMode = false;
                     g_GameManager.difficulty = EXTRA;
                     this->stateTimer = 0;
-                    MENU_FADE(this, 60, 0x40, 0xff);
+                    MENU_FADE_OUT(this, 60, 0x40, 0xff);
                     g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 }
                 else
@@ -1292,7 +1292,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                     g_Supervisor.cfg.lastSelectedDifficulty = NORMAL;
                 }
                 this->stateTimer = 0;
-                MENU_FADE(this, 60, 0x40, 0xff);
+                MENU_FADE_OUT(this, 60, 0x40, 0xff);
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 break;
 
@@ -1304,7 +1304,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                 this->menuState = STATE_REPLAY_SELECT_INIT;
                 g_GameManager.isInPracticeMode = false;
                 this->stateTimer = 0;
-                MENU_FADE(this, 60, 0x40, 0xff);
+                MENU_FADE_OUT(this, 60, 0x40, 0xff);
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 break;
 
@@ -1315,7 +1315,7 @@ ZunResult MainMenu::OnUpdateMainMenu()
                 }
                 this->menuState = STATE_RESULTS;
                 this->stateTimer = 0;
-                MENU_FADE(this, 60, 0x40, 0xff);
+                MENU_FADE_OUT(this, 60, 0x40, 0xff);
                 g_SoundPlayer.PlaySoundId(SOUND_MENU_SELECT);
                 break;
 
@@ -1452,7 +1452,7 @@ BOOL MainMenu::OnUpdateReplaySelect()
                 FindClose(replayFileHandle);
                 _chdir("../");
                 this->replayFileCount = replayFileIdx;
-                MENU_FADE_REVERSE(this, 0x00);
+                MENU_FADE_BACK_IN(this);
                 this->menuState = STATE_REPLAY_SELECT_CHOOSE_REPLAY;
                 vm = this->vms;
                 for (i = 0; i < ARRAY_SIZE_SIGNED(this->vms); i++, vm++)
@@ -2071,15 +2071,15 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
     }
     g_AnmManager->ClearTexture();
     g_AnmManager->CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
-    if (menu->fadeDuration != 0)
+    if (menu->fadeOutDuration != 0)
     {
-        if (menu->fadeTimer < menu->fadeDuration)
+        if (menu->fadeTimer < menu->fadeOutDuration)
         {
             menu->fadeTimer++;
         }
         alphaDiff = COLOR_ALPHA(menu->fadeColorMax) - COLOR_ALPHA(menu->fadeColorMin);
         ScreenEffect_DrawRect(&window,
-                              COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeDuration +
+                              COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeOutDuration +
                                                                       COLOR_ALPHA(menu->fadeColorMin)));
     }
     else if (menu->fadeTimer != 0)
@@ -2087,7 +2087,7 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
         menu->fadeTimer--;
         alphaDiff = COLOR_ALPHA(menu->fadeColorMax) - COLOR_ALPHA(menu->fadeColorMin);
         ScreenEffect_DrawRect(
-            &window, COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeReverseDuration +
+            &window, COLOR_SET_ALPHA(menu->fadeColorMax, alphaDiff * menu->fadeTimer / menu->fadeInDuration +
                                                              COLOR_ALPHA(menu->fadeColorMin)));
     }
     for (i = 0; i < MENU_VMS_REPLAY + 2; i++, vm++)
@@ -2322,7 +2322,7 @@ static ZunResult MainMenu_AddedCallback(MainMenu *menu)
         menu->unselectedColor = COLOR_TRANSPARENT_WHITE;
         menu->selectedColor = COLOR_WHITE;
     }
-    MENU_FADE(menu, 0, 0x00, 0x40);
+    MENU_FADE_OUT(menu, 0, 0x00, 0x40);
     menu->unk_10f28 = 0x10;
     menu->currentReplay = NULL;
     ScoreDat *scoredat = OpenScore("score.dat");

@@ -6,12 +6,12 @@
 
 namespace th06
 {
-VertexTex1Xyzrwh g_PrimitivesToDrawVertexBuf[4];
-VertexTex1DiffuseXyzrwh g_QuadsToDrawNoVertexBuf[4];
-VertexTex1DiffuseXyz g_PrimitivesToDrawUnknown[4];
+SpriteVertexHw g_SpriteVertexBufHw[4];
+SpriteVertexSw g_SpriteVertexBuf[4];
+GeometryVertexSw g_GeometryVertexSwBuf[4];
 AnmManager *g_AnmManager;
 
-const D3DFORMAT g_TextureFormatD3D8Mapping[] = {
+const D3DFORMAT g_TextureFormatD3DMapping[] = {
     D3DFMT_UNKNOWN, D3DFMT_A8R8G8B8, D3DFMT_A1R5G5B5, D3DFMT_R5G6B5, D3DFMT_R8G8B8, D3DFMT_A4R4G4B4,
 };
 
@@ -26,34 +26,34 @@ AnmManager::AnmManager()
         this->sprites[i].textureId = NO_TEXTURE;
     }
 
-    g_PrimitivesToDrawVertexBuf[0].position_w = g_PrimitivesToDrawVertexBuf[1].position_w =
-        g_PrimitivesToDrawVertexBuf[2].position_w = g_PrimitivesToDrawVertexBuf[3].position_w = 1.0f;
-    g_PrimitivesToDrawVertexBuf[0].texture_u = 0.0f;
-    g_PrimitivesToDrawVertexBuf[0].texture_v = 0.0f;
-    g_PrimitivesToDrawVertexBuf[1].texture_u = 1.0f;
-    g_PrimitivesToDrawVertexBuf[1].texture_v = 0.0f;
-    g_PrimitivesToDrawVertexBuf[2].texture_u = 0.0f;
-    g_PrimitivesToDrawVertexBuf[2].texture_v = 1.0f;
-    g_PrimitivesToDrawVertexBuf[3].texture_u = 1.0f;
-    g_PrimitivesToDrawVertexBuf[3].texture_v = 1.0f;
+    g_SpriteVertexBufHw[0].position_w = g_SpriteVertexBufHw[1].position_w = g_SpriteVertexBufHw[2].position_w =
+        g_SpriteVertexBufHw[3].position_w = 1.0f;
+    g_SpriteVertexBufHw[0].texture_u = 0.0f;
+    g_SpriteVertexBufHw[0].texture_v = 0.0f;
+    g_SpriteVertexBufHw[1].texture_u = 1.0f;
+    g_SpriteVertexBufHw[1].texture_v = 0.0f;
+    g_SpriteVertexBufHw[2].texture_u = 0.0f;
+    g_SpriteVertexBufHw[2].texture_v = 1.0f;
+    g_SpriteVertexBufHw[3].texture_u = 1.0f;
+    g_SpriteVertexBufHw[3].texture_v = 1.0f;
 
-    g_QuadsToDrawNoVertexBuf[0].position_w = g_QuadsToDrawNoVertexBuf[1].position_w =
-        g_QuadsToDrawNoVertexBuf[2].position_w = g_QuadsToDrawNoVertexBuf[3].position_w = 1.0f;
-    g_QuadsToDrawNoVertexBuf[0].texture_u = 0.0f;
-    g_QuadsToDrawNoVertexBuf[0].texture_v = 0.0f;
-    g_QuadsToDrawNoVertexBuf[1].texture_u = 1.0f;
-    g_QuadsToDrawNoVertexBuf[1].texture_v = 0.0f;
-    g_QuadsToDrawNoVertexBuf[2].texture_u = 0.0f;
-    g_QuadsToDrawNoVertexBuf[2].texture_v = 1.0f;
-    g_QuadsToDrawNoVertexBuf[3].texture_u = 1.0f;
-    g_QuadsToDrawNoVertexBuf[3].texture_v = 1.0f;
+    g_SpriteVertexBuf[0].position_w = g_SpriteVertexBuf[1].position_w = g_SpriteVertexBuf[2].position_w =
+        g_SpriteVertexBuf[3].position_w = 1.0f;
+    g_SpriteVertexBuf[0].texture_u = 0.0f;
+    g_SpriteVertexBuf[0].texture_v = 0.0f;
+    g_SpriteVertexBuf[1].texture_u = 1.0f;
+    g_SpriteVertexBuf[1].texture_v = 0.0f;
+    g_SpriteVertexBuf[2].texture_u = 0.0f;
+    g_SpriteVertexBuf[2].texture_v = 1.0f;
+    g_SpriteVertexBuf[3].texture_u = 1.0f;
+    g_SpriteVertexBuf[3].texture_v = 1.0f;
 
-    this->vertexBuffer = NULL;
+    this->geometryVertexBuf = NULL;
     this->currentTexture = NULL;
     this->currentBlendMode = AnmBlendMode_Normal;
     this->currentColorOp = AnmColorOp_Modulate;
     this->currentTextureFactor = 1; // NOTE: this is set like a mode parameter despite being a color
-    this->currentVertexShader = AnmVertexShader_0;
+    this->currentVertexType = AnmVertexType_NotSet;
     this->currentZWriteDisable = false;
     this->backBufferCopyTextureId = NO_TEXTURE;
 }
@@ -62,47 +62,47 @@ AnmManager::~AnmManager()
 {
 }
 
-void AnmManager::SetupVertexBuffer()
+void AnmManager::SetupGeometryBuffer()
 {
-    this->vertexBufferContents[0].position.x = this->vertexBufferContents[2].position.x = -128.0f;
-    this->vertexBufferContents[1].position.x = this->vertexBufferContents[3].position.x = 128.0f;
+    this->geometryVertices[0].position.x = this->geometryVertices[2].position.x = -128.0f;
+    this->geometryVertices[1].position.x = this->geometryVertices[3].position.x = 128.0f;
 
-    this->vertexBufferContents[0].position.y = this->vertexBufferContents[1].position.y = -128.0f;
-    this->vertexBufferContents[2].position.y = this->vertexBufferContents[3].position.y = 128.0f;
+    this->geometryVertices[0].position.y = this->geometryVertices[1].position.y = -128.0f;
+    this->geometryVertices[2].position.y = this->geometryVertices[3].position.y = 128.0f;
 
-    this->vertexBufferContents[2].position.z = this->vertexBufferContents[3].position.z = 0.0f;
-    this->vertexBufferContents[0].position.z = this->vertexBufferContents[1].position.z = 0.0f;
+    this->geometryVertices[2].position.z = this->geometryVertices[3].position.z = 0.0f;
+    this->geometryVertices[0].position.z = this->geometryVertices[1].position.z = 0.0f;
 
-    this->vertexBufferContents[0].texture_u = this->vertexBufferContents[2].texture_u = 0.0f;
-    this->vertexBufferContents[1].texture_u = this->vertexBufferContents[3].texture_u = 1.0f;
-    this->vertexBufferContents[0].texture_v = this->vertexBufferContents[1].texture_v = 0.0f;
-    this->vertexBufferContents[2].texture_v = this->vertexBufferContents[3].texture_v = 1.0f;
+    this->geometryVertices[0].texture_u = this->geometryVertices[2].texture_u = 0.0f;
+    this->geometryVertices[1].texture_u = this->geometryVertices[3].texture_u = 1.0f;
+    this->geometryVertices[0].texture_v = this->geometryVertices[1].texture_v = 0.0f;
+    this->geometryVertices[2].texture_v = this->geometryVertices[3].texture_v = 1.0f;
 
-    g_PrimitivesToDrawUnknown[0].position = this->vertexBufferContents[0].position;
-    g_PrimitivesToDrawUnknown[1].position = this->vertexBufferContents[1].position;
-    g_PrimitivesToDrawUnknown[2].position = this->vertexBufferContents[2].position;
-    g_PrimitivesToDrawUnknown[3].position = this->vertexBufferContents[3].position;
+    g_GeometryVertexSwBuf[0].position = this->geometryVertices[0].position;
+    g_GeometryVertexSwBuf[1].position = this->geometryVertices[1].position;
+    g_GeometryVertexSwBuf[2].position = this->geometryVertices[2].position;
+    g_GeometryVertexSwBuf[3].position = this->geometryVertices[3].position;
 
-    g_PrimitivesToDrawUnknown[0].texture_u = this->vertexBufferContents[0].texture_u;
-    g_PrimitivesToDrawUnknown[0].texture_v = this->vertexBufferContents[0].texture_v;
-    g_PrimitivesToDrawUnknown[1].texture_u = this->vertexBufferContents[1].texture_u;
-    g_PrimitivesToDrawUnknown[1].texture_v = this->vertexBufferContents[1].texture_v;
-    g_PrimitivesToDrawUnknown[2].texture_u = this->vertexBufferContents[2].texture_u;
-    g_PrimitivesToDrawUnknown[2].texture_v = this->vertexBufferContents[2].texture_v;
-    g_PrimitivesToDrawUnknown[3].texture_u = this->vertexBufferContents[3].texture_u;
-    g_PrimitivesToDrawUnknown[3].texture_v = this->vertexBufferContents[3].texture_v;
+    g_GeometryVertexSwBuf[0].texture_u = this->geometryVertices[0].texture_u;
+    g_GeometryVertexSwBuf[0].texture_v = this->geometryVertices[0].texture_v;
+    g_GeometryVertexSwBuf[1].texture_u = this->geometryVertices[1].texture_u;
+    g_GeometryVertexSwBuf[1].texture_v = this->geometryVertices[1].texture_v;
+    g_GeometryVertexSwBuf[2].texture_u = this->geometryVertices[2].texture_u;
+    g_GeometryVertexSwBuf[2].texture_v = this->geometryVertices[2].texture_v;
+    g_GeometryVertexSwBuf[3].texture_u = this->geometryVertices[3].texture_u;
+    g_GeometryVertexSwBuf[3].texture_v = this->geometryVertices[3].texture_v;
 
     if (!g_Supervisor.IsVertexBufferDisabled())
     {
-        g_Supervisor.d3dDevice->CreateVertexBuffer(sizeof(this->vertexBufferContents), 0, D3DFVF_TEX1 | D3DFVF_XYZ,
-                                                   D3DPOOL_MANAGED, &this->vertexBuffer);
+        g_Supervisor.d3dDevice->CreateVertexBuffer(sizeof(this->geometryVertices), 0, D3DFVF_TEX1 | D3DFVF_XYZ,
+                                                   D3DPOOL_MANAGED, &this->geometryVertexBuf);
 
         BYTE *buffer;
-        this->vertexBuffer->Lock(0, 0, &buffer, 0);
-        memcpy(buffer, this->vertexBufferContents, sizeof(this->vertexBufferContents));
-        this->vertexBuffer->Unlock();
+        this->geometryVertexBuf->Lock(0, 0, &buffer, 0);
+        memcpy(buffer, this->geometryVertices, sizeof(this->geometryVertices));
+        this->geometryVertexBuf->Unlock();
 
-        g_Supervisor.d3dDevice->SetStreamSource(0, g_AnmManager->vertexBuffer, sizeof(RenderVertexInfo));
+        g_Supervisor.d3dDevice->SetStreamSource(0, g_AnmManager->geometryVertexBuf, sizeof(GeometryVertexHw));
     }
 }
 
@@ -118,19 +118,19 @@ ZunResult AnmManager::LoadTexture(i32 textureId, const char *textureName, i32 te
 
     if (g_Supervisor.Is16bitColorMode())
     {
-        if (g_TextureFormatD3D8Mapping[textureFormat] == D3DFMT_A8R8G8B8 ||
-            g_TextureFormatD3D8Mapping[textureFormat] == D3DFMT_UNKNOWN)
+        if (g_TextureFormatD3DMapping[textureFormat] == D3DFMT_A8R8G8B8 ||
+            g_TextureFormatD3DMapping[textureFormat] == D3DFMT_UNKNOWN)
         {
             textureFormat = TEX_FMT_A4R4G4B4;
         }
-        else if (g_TextureFormatD3D8Mapping[textureFormat] == D3DFMT_R8G8B8)
+        else if (g_TextureFormatD3DMapping[textureFormat] == D3DFMT_R8G8B8)
         {
             textureFormat = TEX_FMT_R5G6B5;
         }
     }
 
     if (D3DXCreateTextureFromFileInMemoryEx(g_Supervisor.d3dDevice, this->textureFiles[textureId], g_ReadFileSize, 0, 0,
-                                            0, 0, g_TextureFormatD3D8Mapping[textureFormat], D3DPOOL_MANAGED,
+                                            0, 0, g_TextureFormatD3DMapping[textureFormat], D3DPOOL_MANAGED,
                                             D3DX_FILTER_NONE | D3DX_FILTER_POINT, D3DX_DEFAULT, colorKey, NULL, NULL,
                                             &this->textures[textureId]) != D3D_OK)
     {
@@ -262,7 +262,7 @@ err:
 
 ZunResult AnmManager::CreateEmptyTexture(i32 textureId, u32 width, u32 height, i32 textureFormat)
 {
-    D3DXCreateTexture(g_Supervisor.d3dDevice, width, height, 1, 0, g_TextureFormatD3D8Mapping[textureFormat],
+    D3DXCreateTexture(g_Supervisor.d3dDevice, width, height, 1, 0, g_TextureFormatD3DMapping[textureFormat],
                       D3DPOOL_MANAGED, &this->textures[textureId]);
 
     return ZUN_SUCCESS;
@@ -367,9 +367,9 @@ void AnmManager::UnloadAnm(i32 anmSlot)
         this->UnloadTexture(entry->textureId);
         ZUN_FREE(this->anmFiles[anmSlot]);
         this->anmFiles[anmSlot] = NULL;
-        this->currentBlendMode = AnmBlendMode_NotSet;
-        this->currentColorOp = AnmColorOp_NotSet;
-        this->currentVertexShader = AnmVertexShader_NotSet;
+        this->currentBlendMode = AnmBlendMode_Stale;
+        this->currentColorOp = AnmColorOp_Stale;
+        this->currentVertexType = AnmVertexType_Stale;
         this->currentTexture = NULL;
     }
 }
@@ -464,14 +464,14 @@ void AnmManager::SetRenderStateForVm(AnmVm *vm)
     }
     else
     {
-        g_QuadsToDrawNoVertexBuf[0].diffuse = vm->color;
-        g_QuadsToDrawNoVertexBuf[1].diffuse = vm->color;
-        g_QuadsToDrawNoVertexBuf[2].diffuse = vm->color;
-        g_QuadsToDrawNoVertexBuf[3].diffuse = vm->color;
-        g_PrimitivesToDrawUnknown[0].diffuse = vm->color;
-        g_PrimitivesToDrawUnknown[1].diffuse = vm->color;
-        g_PrimitivesToDrawUnknown[2].diffuse = vm->color;
-        g_PrimitivesToDrawUnknown[3].diffuse = vm->color;
+        g_SpriteVertexBuf[0].diffuse = vm->color;
+        g_SpriteVertexBuf[1].diffuse = vm->color;
+        g_SpriteVertexBuf[2].diffuse = vm->color;
+        g_SpriteVertexBuf[3].diffuse = vm->color;
+        g_GeometryVertexSwBuf[0].diffuse = vm->color;
+        g_GeometryVertexSwBuf[1].diffuse = vm->color;
+        g_GeometryVertexSwBuf[2].diffuse = vm->color;
+        g_GeometryVertexSwBuf[3].diffuse = vm->color;
     }
     if (!g_Supervisor.IsDepthTestDisabled() && this->currentZWriteDisable != vm->flags.zWriteDisable)
     {
@@ -493,41 +493,37 @@ ZunResult AnmManager::DrawSprite(AnmVm *vm, BOOL roundVertices)
     if (roundVertices)
     {
         __asm {
-            fld g_PrimitivesToDrawVertexBuf[0 * TYPE g_PrimitivesToDrawVertexBuf]
+            fld g_SpriteVertexBufHw[0 * TYPE g_SpriteVertexBufHw]
             frndint
             fsub g_ZeroPointFive
-            fld g_PrimitivesToDrawVertexBuf[1 * TYPE g_PrimitivesToDrawVertexBuf]
+            fld g_SpriteVertexBufHw[1 * TYPE g_SpriteVertexBufHw]
             frndint
             fsub g_ZeroPointFive
-            fld g_PrimitivesToDrawVertexBuf[0 * TYPE g_PrimitivesToDrawVertexBuf + SIZE FLOAT]
+            fld g_SpriteVertexBufHw[0 * TYPE g_SpriteVertexBufHw + SIZE FLOAT]
             frndint
             fsub g_ZeroPointFive
-            fld g_PrimitivesToDrawVertexBuf[2 * TYPE g_PrimitivesToDrawVertexBuf + SIZE FLOAT]
+            fld g_SpriteVertexBufHw[2 * TYPE g_SpriteVertexBufHw + SIZE FLOAT]
             frndint
             fsub g_ZeroPointFive
-            fst g_PrimitivesToDrawVertexBuf[2 * TYPE g_PrimitivesToDrawVertexBuf + SIZE FLOAT]
-            fstp g_PrimitivesToDrawVertexBuf[3 * TYPE g_PrimitivesToDrawVertexBuf + SIZE FLOAT]
-            fst g_PrimitivesToDrawVertexBuf[0 * TYPE g_PrimitivesToDrawVertexBuf + SIZE FLOAT]
-            fstp g_PrimitivesToDrawVertexBuf[1 * TYPE g_PrimitivesToDrawVertexBuf + SIZE FLOAT]
-            fst g_PrimitivesToDrawVertexBuf[1 * TYPE g_PrimitivesToDrawVertexBuf]
-            fstp g_PrimitivesToDrawVertexBuf[3 * TYPE g_PrimitivesToDrawVertexBuf]
-            fst g_PrimitivesToDrawVertexBuf[0 * TYPE g_PrimitivesToDrawVertexBuf]
-            fstp g_PrimitivesToDrawVertexBuf[2 * TYPE g_PrimitivesToDrawVertexBuf]
+            fst g_SpriteVertexBufHw[2 * TYPE g_SpriteVertexBufHw + SIZE FLOAT]
+            fstp g_SpriteVertexBufHw[3 * TYPE g_SpriteVertexBufHw + SIZE FLOAT]
+            fst g_SpriteVertexBufHw[0 * TYPE g_SpriteVertexBufHw + SIZE FLOAT]
+            fstp g_SpriteVertexBufHw[1 * TYPE g_SpriteVertexBufHw + SIZE FLOAT]
+            fst g_SpriteVertexBufHw[1 * TYPE g_SpriteVertexBufHw]
+            fstp g_SpriteVertexBufHw[3 * TYPE g_SpriteVertexBufHw]
+            fst g_SpriteVertexBufHw[0 * TYPE g_SpriteVertexBufHw]
+            fstp g_SpriteVertexBufHw[2 * TYPE g_SpriteVertexBufHw]
         }
     }
-    g_PrimitivesToDrawVertexBuf[0].position.z = g_PrimitivesToDrawVertexBuf[1].position.z =
-        g_PrimitivesToDrawVertexBuf[2].position.z = g_PrimitivesToDrawVertexBuf[3].position.z = vm->pos.z;
+    g_SpriteVertexBufHw[0].position.z = g_SpriteVertexBufHw[1].position.z = g_SpriteVertexBufHw[2].position.z =
+        g_SpriteVertexBufHw[3].position.z = vm->pos.z;
     if (this->currentSprite != vm->sprite)
     {
         this->currentSprite = vm->sprite;
-        g_PrimitivesToDrawVertexBuf[0].texture_u = g_PrimitivesToDrawVertexBuf[2].texture_u =
-            vm->sprite->uv.left + vm->uvScroll.x;
-        g_PrimitivesToDrawVertexBuf[1].texture_u = g_PrimitivesToDrawVertexBuf[3].texture_u =
-            vm->sprite->uv.right + vm->uvScroll.x;
-        g_PrimitivesToDrawVertexBuf[0].texture_v = g_PrimitivesToDrawVertexBuf[1].texture_v =
-            vm->sprite->uv.top + vm->uvScroll.y;
-        g_PrimitivesToDrawVertexBuf[2].texture_v = g_PrimitivesToDrawVertexBuf[3].texture_v =
-            vm->sprite->uv.bottom + vm->uvScroll.y;
+        g_SpriteVertexBufHw[0].texture_u = g_SpriteVertexBufHw[2].texture_u = vm->sprite->uv.left + vm->uvScroll.x;
+        g_SpriteVertexBufHw[1].texture_u = g_SpriteVertexBufHw[3].texture_u = vm->sprite->uv.right + vm->uvScroll.x;
+        g_SpriteVertexBufHw[0].texture_v = g_SpriteVertexBufHw[1].texture_v = vm->sprite->uv.top + vm->uvScroll.y;
+        g_SpriteVertexBufHw[2].texture_v = g_SpriteVertexBufHw[3].texture_v = vm->sprite->uv.bottom + vm->uvScroll.y;
         if (this->currentTexture != this->textures[vm->sprite->textureId])
         {
             this->currentTexture = this->textures[vm->sprite->textureId];
@@ -538,7 +534,7 @@ ZunResult AnmManager::DrawSprite(AnmVm *vm, BOOL roundVertices)
     }
 #endif
     // 1.00 only sets the vertex shader when the sprite changes.
-    if (this->currentVertexShader != AnmVertexShader_SpriteVertex)
+    if (this->currentVertexType != AnmVertexType_Sprite)
     {
         if (!g_Supervisor.IsVertexBufferDisabled())
         {
@@ -548,7 +544,7 @@ ZunResult AnmManager::DrawSprite(AnmVm *vm, BOOL roundVertices)
         {
             g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_TEX1 | D3DFVF_DIFFUSE | D3DFVF_XYZRHW);
         }
-        this->currentVertexShader = AnmVertexShader_SpriteVertex;
+        this->currentVertexType = AnmVertexType_Sprite;
     }
 #if BUILT_BEFORE(101)
     }
@@ -556,33 +552,27 @@ ZunResult AnmManager::DrawSprite(AnmVm *vm, BOOL roundVertices)
     this->SetRenderStateForVm(vm);
     if (!g_Supervisor.IsVertexBufferDisabled())
     {
-        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_PrimitivesToDrawVertexBuf,
-                                                sizeof(VertexTex1Xyzrwh));
+        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_SpriteVertexBufHw, sizeof(SpriteVertexHw));
     }
     else
     {
-        g_QuadsToDrawNoVertexBuf[0].position.x = g_PrimitivesToDrawVertexBuf[0].position.x;
-        g_QuadsToDrawNoVertexBuf[0].position.y = g_PrimitivesToDrawVertexBuf[0].position.y;
-        g_QuadsToDrawNoVertexBuf[0].position.z = g_PrimitivesToDrawVertexBuf[0].position.z;
-        g_QuadsToDrawNoVertexBuf[1].position.x = g_PrimitivesToDrawVertexBuf[1].position.x;
-        g_QuadsToDrawNoVertexBuf[1].position.y = g_PrimitivesToDrawVertexBuf[1].position.y;
-        g_QuadsToDrawNoVertexBuf[1].position.z = g_PrimitivesToDrawVertexBuf[1].position.z;
-        g_QuadsToDrawNoVertexBuf[2].position.x = g_PrimitivesToDrawVertexBuf[2].position.x;
-        g_QuadsToDrawNoVertexBuf[2].position.y = g_PrimitivesToDrawVertexBuf[2].position.y;
-        g_QuadsToDrawNoVertexBuf[2].position.z = g_PrimitivesToDrawVertexBuf[2].position.z;
-        g_QuadsToDrawNoVertexBuf[3].position.x = g_PrimitivesToDrawVertexBuf[3].position.x;
-        g_QuadsToDrawNoVertexBuf[3].position.y = g_PrimitivesToDrawVertexBuf[3].position.y;
-        g_QuadsToDrawNoVertexBuf[3].position.z = g_PrimitivesToDrawVertexBuf[3].position.z;
-        g_QuadsToDrawNoVertexBuf[0].texture_u = g_QuadsToDrawNoVertexBuf[2].texture_u =
-            vm->sprite->uv.left + vm->uvScroll.x;
-        g_QuadsToDrawNoVertexBuf[1].texture_u = g_QuadsToDrawNoVertexBuf[3].texture_u =
-            vm->sprite->uv.right + vm->uvScroll.x;
-        g_QuadsToDrawNoVertexBuf[0].texture_v = g_QuadsToDrawNoVertexBuf[1].texture_v =
-            vm->sprite->uv.top + vm->uvScroll.y;
-        g_QuadsToDrawNoVertexBuf[2].texture_v = g_QuadsToDrawNoVertexBuf[3].texture_v =
-            vm->sprite->uv.bottom + vm->uvScroll.y;
-        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_QuadsToDrawNoVertexBuf,
-                                                sizeof(VertexTex1DiffuseXyzrwh));
+        g_SpriteVertexBuf[0].position.x = g_SpriteVertexBufHw[0].position.x;
+        g_SpriteVertexBuf[0].position.y = g_SpriteVertexBufHw[0].position.y;
+        g_SpriteVertexBuf[0].position.z = g_SpriteVertexBufHw[0].position.z;
+        g_SpriteVertexBuf[1].position.x = g_SpriteVertexBufHw[1].position.x;
+        g_SpriteVertexBuf[1].position.y = g_SpriteVertexBufHw[1].position.y;
+        g_SpriteVertexBuf[1].position.z = g_SpriteVertexBufHw[1].position.z;
+        g_SpriteVertexBuf[2].position.x = g_SpriteVertexBufHw[2].position.x;
+        g_SpriteVertexBuf[2].position.y = g_SpriteVertexBufHw[2].position.y;
+        g_SpriteVertexBuf[2].position.z = g_SpriteVertexBufHw[2].position.z;
+        g_SpriteVertexBuf[3].position.x = g_SpriteVertexBufHw[3].position.x;
+        g_SpriteVertexBuf[3].position.y = g_SpriteVertexBufHw[3].position.y;
+        g_SpriteVertexBuf[3].position.z = g_SpriteVertexBufHw[3].position.z;
+        g_SpriteVertexBuf[0].texture_u = g_SpriteVertexBuf[2].texture_u = vm->sprite->uv.left + vm->uvScroll.x;
+        g_SpriteVertexBuf[1].texture_u = g_SpriteVertexBuf[3].texture_u = vm->sprite->uv.right + vm->uvScroll.x;
+        g_SpriteVertexBuf[0].texture_v = g_SpriteVertexBuf[1].texture_v = vm->sprite->uv.top + vm->uvScroll.y;
+        g_SpriteVertexBuf[2].texture_v = g_SpriteVertexBuf[3].texture_v = vm->sprite->uv.bottom + vm->uvScroll.y;
+        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_SpriteVertexBuf, sizeof(SpriteVertexSw));
     }
     return ZUN_SUCCESS;
 }
@@ -609,46 +599,36 @@ ZunResult AnmManager::Draw2D(AnmVm *vm)
     f32 halfHeight = vm->sprite->height * vm->scaleY / 2.0f;
     if (!(vm->flags.anchor & AnmVmAnchor_Left))
     {
-        g_PrimitivesToDrawVertexBuf[0].position.x = g_PrimitivesToDrawVertexBuf[2].position.x = vm->pos.x - halfWidth;
-        g_PrimitivesToDrawVertexBuf[1].position.x = g_PrimitivesToDrawVertexBuf[3].position.x = vm->pos.x + halfWidth;
+        g_SpriteVertexBufHw[0].position.x = g_SpriteVertexBufHw[2].position.x = vm->pos.x - halfWidth;
+        g_SpriteVertexBufHw[1].position.x = g_SpriteVertexBufHw[3].position.x = vm->pos.x + halfWidth;
     }
     else
     {
-        g_PrimitivesToDrawVertexBuf[0].position.x = g_PrimitivesToDrawVertexBuf[2].position.x = vm->pos.x;
-        g_PrimitivesToDrawVertexBuf[1].position.x = g_PrimitivesToDrawVertexBuf[3].position.x =
-            vm->pos.x + halfWidth + halfWidth;
+        g_SpriteVertexBufHw[0].position.x = g_SpriteVertexBufHw[2].position.x = vm->pos.x;
+        g_SpriteVertexBufHw[1].position.x = g_SpriteVertexBufHw[3].position.x = vm->pos.x + halfWidth + halfWidth;
     }
     if (!(vm->flags.anchor & AnmVmAnchor_Top))
     {
-        g_PrimitivesToDrawVertexBuf[0].position.y = g_PrimitivesToDrawVertexBuf[1].position.y = vm->pos.y - halfHeight;
-        g_PrimitivesToDrawVertexBuf[2].position.y = g_PrimitivesToDrawVertexBuf[3].position.y = vm->pos.y + halfHeight;
+        g_SpriteVertexBufHw[0].position.y = g_SpriteVertexBufHw[1].position.y = vm->pos.y - halfHeight;
+        g_SpriteVertexBufHw[2].position.y = g_SpriteVertexBufHw[3].position.y = vm->pos.y + halfHeight;
     }
     else
     {
-        g_PrimitivesToDrawVertexBuf[0].position.y = g_PrimitivesToDrawVertexBuf[1].position.y = vm->pos.y;
-        g_PrimitivesToDrawVertexBuf[2].position.y = g_PrimitivesToDrawVertexBuf[3].position.y =
-            vm->pos.y + halfHeight + halfHeight;
+        g_SpriteVertexBufHw[0].position.y = g_SpriteVertexBufHw[1].position.y = vm->pos.y;
+        g_SpriteVertexBufHw[2].position.y = g_SpriteVertexBufHw[3].position.y = vm->pos.y + halfHeight + halfHeight;
     }
     return this->DrawSprite(vm, RENDER_VERTICES_ROUND_INPUTS);
 }
 
-void AnmManager::TranslateRotation(D3DXVECTOR3 *coord, f32 x, f32 y, f32 sine, f32 cosine, f32 xOffset, f32 yOffset)
+void AnmManager::Rotate2DVertex(D3DXVECTOR3 *coord, f32 xOffset, f32 yOffset, f32 yUnit, f32 xUnit, f32 x, f32 y)
 {
-    coord->x = x * cosine + y * sine + xOffset;
-    coord->y = -x * sine + y * cosine + yOffset;
+    coord->x = xOffset * xUnit + yOffset * yUnit + x;
+    coord->y = -xOffset * yUnit + yOffset * xUnit + y;
 }
 
-#pragma var_order(halfWidth, halfHeight, y, x, yOffset, rotation, xOffset)
+#pragma var_order(halfWidth, halfHeight, y, x, yUnit, rotation, xUnit)
 ZunResult AnmManager::Draw2DRotated(AnmVm *vm)
 {
-    f32 yOffset;
-    f32 xOffset;
-    f32 halfWidth;
-    f32 halfHeight;
-    f32 x;
-    f32 y;
-    f32 rotation;
-
     if (vm->rotation.z == 0.0f)
     {
         return this->Draw2D(vm);
@@ -667,35 +647,32 @@ ZunResult AnmManager::Draw2DRotated(AnmVm *vm)
         return ZUN_ERROR;
     }
 #endif
-    rotation = vm->rotation.z;
-    sincos(rotation, yOffset, xOffset);
-    x = rintf(vm->pos.x);
-    y = rintf(vm->pos.y);
-    halfWidth = rintf(vm->sprite->width * vm->scaleX / 2.0f);
-    halfHeight = rintf(vm->sprite->height * vm->scaleY / 2.0f);
-    this->TranslateRotation(&g_PrimitivesToDrawVertexBuf[0].position, -halfWidth - 0.5f, -halfHeight - 0.5f, yOffset,
-                            xOffset, x, y);
-    this->TranslateRotation(&g_PrimitivesToDrawVertexBuf[1].position, halfWidth - 0.5f, -halfHeight - 0.5f, yOffset,
-                            xOffset, x, y);
-    this->TranslateRotation(&g_PrimitivesToDrawVertexBuf[2].position, -halfWidth - 0.5f, halfHeight - 0.5f, yOffset,
-                            xOffset, x, y);
-    this->TranslateRotation(&g_PrimitivesToDrawVertexBuf[3].position, halfWidth - 0.5f, halfHeight - 0.5f, yOffset,
-                            xOffset, x, y);
-    g_PrimitivesToDrawVertexBuf[0].position.z = g_PrimitivesToDrawVertexBuf[1].position.z =
-        g_PrimitivesToDrawVertexBuf[2].position.z = g_PrimitivesToDrawVertexBuf[3].position.z = vm->pos.z;
+    f32 rotation = vm->rotation.z;
+    f32 yUnit, xUnit;
+    sincos(rotation, yUnit, xUnit);
+    f32 x = rintf(vm->pos.x);
+    f32 y = rintf(vm->pos.y);
+    f32 halfWidth = rintf(vm->sprite->width * vm->scaleX / 2.0f);
+    f32 halfHeight = rintf(vm->sprite->height * vm->scaleY / 2.0f);
+    this->Rotate2DVertex(&g_SpriteVertexBufHw[0].position, -halfWidth - 0.5f, -halfHeight - 0.5f, yUnit, xUnit, x, y);
+    this->Rotate2DVertex(&g_SpriteVertexBufHw[1].position, halfWidth - 0.5f, -halfHeight - 0.5f, yUnit, xUnit, x, y);
+    this->Rotate2DVertex(&g_SpriteVertexBufHw[2].position, -halfWidth - 0.5f, halfHeight - 0.5f, yUnit, xUnit, x, y);
+    this->Rotate2DVertex(&g_SpriteVertexBufHw[3].position, halfWidth - 0.5f, halfHeight - 0.5f, yUnit, xUnit, x, y);
+    g_SpriteVertexBufHw[0].position.z = g_SpriteVertexBufHw[1].position.z = g_SpriteVertexBufHw[2].position.z =
+        g_SpriteVertexBufHw[3].position.z = vm->pos.z;
     if (vm->flags.anchor & AnmVmAnchor_Left)
     {
-        g_PrimitivesToDrawVertexBuf[0].position.x += halfWidth;
-        g_PrimitivesToDrawVertexBuf[1].position.x += halfWidth;
-        g_PrimitivesToDrawVertexBuf[2].position.x += halfWidth;
-        g_PrimitivesToDrawVertexBuf[3].position.x += halfWidth;
+        g_SpriteVertexBufHw[0].position.x += halfWidth;
+        g_SpriteVertexBufHw[1].position.x += halfWidth;
+        g_SpriteVertexBufHw[2].position.x += halfWidth;
+        g_SpriteVertexBufHw[3].position.x += halfWidth;
     }
     if (vm->flags.anchor & AnmVmAnchor_Top)
     {
-        g_PrimitivesToDrawVertexBuf[0].position.y += halfHeight;
-        g_PrimitivesToDrawVertexBuf[1].position.y += halfHeight;
-        g_PrimitivesToDrawVertexBuf[2].position.y += halfHeight;
-        g_PrimitivesToDrawVertexBuf[3].position.y += halfHeight;
+        g_SpriteVertexBufHw[0].position.y += halfHeight;
+        g_SpriteVertexBufHw[1].position.y += halfHeight;
+        g_SpriteVertexBufHw[2].position.y += halfHeight;
+        g_SpriteVertexBufHw[3].position.y += halfHeight;
     }
     return this->DrawSprite(vm, RENDER_VERTICES_DEFAULT);
 }
@@ -722,25 +699,23 @@ ZunResult AnmManager::Draw2DSmooth(AnmVm *vm)
     f32 halfHeight = vm->sprite->height * vm->scaleY / 2.0f;
     if (!(vm->flags.anchor & AnmVmAnchor_Left))
     {
-        g_PrimitivesToDrawVertexBuf[0].position.x = g_PrimitivesToDrawVertexBuf[2].position.x = vm->pos.x - halfWidth;
-        g_PrimitivesToDrawVertexBuf[1].position.x = g_PrimitivesToDrawVertexBuf[3].position.x = vm->pos.x + halfWidth;
+        g_SpriteVertexBufHw[0].position.x = g_SpriteVertexBufHw[2].position.x = vm->pos.x - halfWidth;
+        g_SpriteVertexBufHw[1].position.x = g_SpriteVertexBufHw[3].position.x = vm->pos.x + halfWidth;
     }
     else
     {
-        g_PrimitivesToDrawVertexBuf[0].position.x = g_PrimitivesToDrawVertexBuf[2].position.x = vm->pos.x;
-        g_PrimitivesToDrawVertexBuf[1].position.x = g_PrimitivesToDrawVertexBuf[3].position.x =
-            vm->pos.x + halfWidth + halfWidth;
+        g_SpriteVertexBufHw[0].position.x = g_SpriteVertexBufHw[2].position.x = vm->pos.x;
+        g_SpriteVertexBufHw[1].position.x = g_SpriteVertexBufHw[3].position.x = vm->pos.x + halfWidth + halfWidth;
     }
     if (!(vm->flags.anchor & AnmVmAnchor_Top))
     {
-        g_PrimitivesToDrawVertexBuf[0].position.y = g_PrimitivesToDrawVertexBuf[1].position.y = vm->pos.y - halfHeight;
-        g_PrimitivesToDrawVertexBuf[2].position.y = g_PrimitivesToDrawVertexBuf[3].position.y = vm->pos.y + halfHeight;
+        g_SpriteVertexBufHw[0].position.y = g_SpriteVertexBufHw[1].position.y = vm->pos.y - halfHeight;
+        g_SpriteVertexBufHw[2].position.y = g_SpriteVertexBufHw[3].position.y = vm->pos.y + halfHeight;
     }
     else
     {
-        g_PrimitivesToDrawVertexBuf[0].position.y = g_PrimitivesToDrawVertexBuf[1].position.y = vm->pos.y;
-        g_PrimitivesToDrawVertexBuf[2].position.y = g_PrimitivesToDrawVertexBuf[3].position.y =
-            vm->pos.y + halfHeight + halfHeight;
+        g_SpriteVertexBufHw[0].position.y = g_SpriteVertexBufHw[1].position.y = vm->pos.y;
+        g_SpriteVertexBufHw[2].position.y = g_SpriteVertexBufHw[3].position.y = vm->pos.y + halfHeight + halfHeight;
     }
     return this->DrawSprite(vm, RENDER_VERTICES_DEFAULT);
 }
@@ -817,7 +792,7 @@ ZunResult AnmManager::Draw3DRotated(AnmVm *vm)
     if (this->currentSprite != vm->sprite)
     {
         // BUG: DrawSprite expects changing the current sprite to have updated
-        // the UV coords in g_PrimitivesToDrawVertexBuf, but that doesn't happen
+        // the UV coords in g_SpriteVertexBufHw, but that doesn't happen
         // here. This causes stale UVs to be used if the next DrawSprite call
         // uses the same sprite, which happens with laser/bullet spawn effects
         // when hardware vertices aren't supported.
@@ -843,18 +818,18 @@ ZunResult AnmManager::Draw3DRotated(AnmVm *vm)
 #endif
 
     // Set vertex shader to TEX1 | XYZ (1.00 only does this when the sprite changes)
-    if (this->currentVertexShader != AnmVertexShader_RenderVertexInfo)
+    if (this->currentVertexType != AnmVertexType_Geometry)
     {
         if (!g_Supervisor.IsVertexBufferDisabled())
         {
             g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_TEX1 | D3DFVF_XYZ);
-            g_Supervisor.d3dDevice->SetStreamSource(0, this->vertexBuffer, sizeof(RenderVertexInfo));
+            g_Supervisor.d3dDevice->SetStreamSource(0, this->geometryVertexBuf, sizeof(GeometryVertexHw));
         }
         else
         {
             g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_TEX1 | D3DFVF_DIFFUSE | D3DFVF_XYZ);
         }
-        this->currentVertexShader = AnmVertexShader_RenderVertexInfo;
+        this->currentVertexType = AnmVertexType_Geometry;
     }
 #if BUILT_BEFORE(101)
     }
@@ -870,8 +845,7 @@ ZunResult AnmManager::Draw3DRotated(AnmVm *vm)
     }
     else
     {
-        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_PrimitivesToDrawUnknown,
-                                                sizeof(VertexTex1DiffuseXyz));
+        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_GeometryVertexSwBuf, sizeof(GeometryVertexSw));
     }
     return ZUN_SUCCESS;
 }
@@ -933,18 +907,18 @@ ZunResult AnmManager::Draw3D(AnmVm *vm)
             this->currentTexture = this->textures[vm->sprite->textureId];
             g_Supervisor.d3dDevice->SetTexture(0, this->currentTexture);
         }
-        if (this->currentVertexShader != AnmVertexShader_RenderVertexInfo)
+        if (this->currentVertexType != AnmVertexType_Geometry)
         {
             if (!g_Supervisor.IsVertexBufferDisabled())
             {
                 g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_TEX1 | D3DFVF_XYZ);
-                g_Supervisor.d3dDevice->SetStreamSource(0, this->vertexBuffer, sizeof(RenderVertexInfo));
+                g_Supervisor.d3dDevice->SetStreamSource(0, this->geometryVertexBuf, sizeof(GeometryVertexHw));
             }
             else
             {
                 g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_TEX1 | D3DFVF_DIFFUSE | D3DFVF_XYZ);
             }
-            this->currentVertexShader = AnmVertexShader_RenderVertexInfo;
+            this->currentVertexType = AnmVertexType_Geometry;
         }
     }
     this->SetRenderStateForVm(vm);
@@ -954,8 +928,8 @@ ZunResult AnmManager::Draw3D(AnmVm *vm)
     }
     else
     {
-        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_PrimitivesToDrawUnknown,
-                                                sizeof(VertexTex1DiffuseXyz));
+        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_GeometryVertexSwBuf,
+                                                sizeof(GeometryVertexSw));
     }
     return ZUN_SUCCESS;
 }
@@ -1151,7 +1125,7 @@ i32 AnmManager::RunAnm(AnmVm *vm)
         case ANM_OPCODE_SET_AUTO_ROTATE:
             vm->autoRotate = INT_ARG_IMM(0);
             break;
-        case ANM_OPCODE_SCROLL_SET_X:
+        case ANM_OPCODE_SCROLL_ADD_X:
             vm->uvScroll.x += FLOAT_ARG_IMM(0);
             if (vm->uvScroll.x >= 1.0f)
             {
@@ -1162,7 +1136,7 @@ i32 AnmManager::RunAnm(AnmVm *vm)
                 vm->uvScroll.x += 1.0f;
             }
             break;
-        case ANM_OPCODE_SCROLL_SET_Y:
+        case ANM_OPCODE_SCROLL_ADD_Y:
             vm->uvScroll.y += FLOAT_ARG_IMM(0);
             if (vm->uvScroll.y >= 1.0f)
             {

@@ -64,8 +64,8 @@ enum AnmOpcode
     ANM_OPCODE_ANM_HALT_INVISIBLE,
     ANM_OPCODE_POSITION_MODE,
     ANM_OPCODE_SET_AUTO_ROTATE,
-    ANM_OPCODE_SCROLL_SET_X,
-    ANM_OPCODE_SCROLL_SET_Y,
+    ANM_OPCODE_SCROLL_ADD_X,
+    ANM_OPCODE_SCROLL_ADD_Y,
     ANM_OPCODE_ANM_FLAG_VISIBLE,
     ANM_OPCODE_SCALE_INTERP_LINEAR,
     ANM_OPCODE_FLAG_DISABLE_Z_WRITE
@@ -99,14 +99,14 @@ enum AnmVmFlagsEnum
 
 enum AnmBlendMode
 {
-    AnmBlendMode_NotSet = -1,
+    AnmBlendMode_Stale = -1,
     AnmBlendMode_Normal,
     AnmBlendMode_Additive,
 };
 
 enum AnmColorOp
 {
-    AnmColorOp_NotSet = -1,
+    AnmColorOp_Stale = -1,
     AnmColorOp_Modulate,
     AnmColorOp_Add,
 };
@@ -119,7 +119,7 @@ enum AnmPositionMode
 
 enum AnmZWriteState
 {
-    AnmZWriteState_NotSet = -1,
+    AnmZWriteState_Stale = -1,
     AnmZWriteState_On = false,
     AnmZWriteState_Off = true,
 };
@@ -144,15 +144,6 @@ enum AnmVmInterpMode
     AnmVmInterp_Linear,
     AnmVmInterp_DecelerateSlow,
     AnmVmInterp_DecelerateFast,
-};
-
-enum AnmVertexShader
-{
-    AnmVertexShader_NotSet = -1,
-    AnmVertexShader_0, // Set in constructor, not used after. Means none maybe?
-    AnmVertexShader_1, // Never referenced?
-    AnmVertexShader_SpriteVertex,
-    AnmVertexShader_RenderVertexInfo,
 };
 
 enum AnmAutoRotate

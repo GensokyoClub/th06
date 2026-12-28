@@ -44,14 +44,14 @@ th06::AnmManager::UnloadAnm
 th06::AnmManager::UnloadTexture
 th06::AnmManager::UnloadSurface
 th06::AnmManager::ReleaseCurrentSurfaces
-th06::AnmManager::ReleaseVertexBuffer
+th06::AnmManager::ReleaseGeometryBuffer
 th06::AnmManager::SetSprite
 th06::AnmManager::SetAndExecuteScript
-th06::AnmManager::SetupVertexBuffer
+th06::AnmManager::SetupGeometryBuffer
 th06::AnmManager::SetRenderStateForVm
 th06::AnmManager::BackBufferEffects
 th06::AnmManager::CopyBackBufferToTexture
-th06::AnmManager::TranslateRotation
+th06::AnmManager::Rotate2DVertex
 th06::AnmManager::SetNewScript
 th06::BulletBase::BulletBase
 th06::BulletManager::RegisterChain

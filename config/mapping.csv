@@ -277,7 +277,7 @@ th06::SetupDInput,0x423b14,0x28c,__stdcall,,ZunResult,Supervisor*
 th06::EnumGameControllerDevicesCallback,0x423da0,0x3f,__stdcall,,u32,i32
 th06::Supervisor_DeletedCallback,0x423ddf,0x160,default,,ZunResult,Supervisor*
 th06::DrawFpsCounter,0x423f3f,0x1b1,__stdcall,,void
-th06::AnmManager::ReleaseVertexBuffer,0x4240f0,0x37,__thiscall,,void,AnmManager*
+th06::AnmManager::ReleaseGeometryBuffer,0x4240f0,0x37,__thiscall,,void,AnmManager*
 th06::ZunTimer::Initialize,0x424127,0x1e,__thiscall,,void,ZunTimer*
 th06::ZunTimer::Increment,0x424145,0xa0,__thiscall,,void,ZunTimer*,i32
 th06::ZunTimer::Decrement,0x4241e5,0xa0,__thiscall,,void,ZunTimer*,i32
@@ -390,7 +390,7 @@ th06::SoundPlayer::PlaySounds,0x431270,0x100,__thiscall,,void,SoundPlayer*
 th06::SoundPlayer_BackgroundMusicPlayerThread,0x431370,0xb0,__stdcall,,unsigned long,void*
 th06::SoundPlayer::SoundPlayer,0x431420,0x4c,__thiscall,,u32*,SoundPlayer*
 th06::AnmManager::AnmManager,0x431470,0x1ed,__thiscall,,AnmManager*,AnmManager*
-th06::AnmManager::SetupVertexBuffer,0x431660,0x2bc,__thiscall,,void,AnmManager*
+th06::AnmManager::SetupGeometryBuffer,0x431660,0x2bc,__thiscall,,void,AnmManager*
 th06::AnmManager::LoadTexture,0x431920,0xed,__thiscall,,ZunResult,AnmManager*,i32,char*,i32,unsigned long
 th06::AnmManager::LoadTextureAlphaChannel,0x431a10,0x35f,__thiscall,,ZunResult,AnmManager*,i32,char*,i32,unsigned long
 th06::AnmManager::CreateEmptyTexture,0x431d70,0x42,__thiscall,,ZunResult,AnmManager*,u32,u32,u32,u32
@@ -403,7 +403,7 @@ th06::AnmManager::SetAndExecuteScript,0x432430,0x97,__thiscall,,void,AnmManager*
 th06::AnmManager::SetRenderStateForVm,0x4324d0,0x256,__thiscall,,void,AnmManager*,AnmVm*
 th06::AnmManager::DrawSprite,0x432730,0x393,__thiscall,,i32,AnmManager*,AnmVm*,i32
 th06::AnmManager::Draw2D,0x432ad0,0x1af,__thiscall,,ZunResult,AnmManager*,AnmVm*
-th06::AnmManager::TranslateRotation,0x432c80,0x3c,__thiscall,,void,AnmManager*,Vertex_TEX1_XYZRWH*,f32,f32,f32,f32,f32,f32
+th06::AnmManager::Rotate2DVertex,0x432c80,0x3c,__thiscall,,void,AnmManager*,Vertex_TEX1_XYZRWH*,f32,f32,f32,f32,f32,f32
 th06::AnmManager::Draw2DRotated,0x432cc0,0x2d7,__thiscall,,ZunResult,AnmManager*,AnmVm*
 th06::AnmManager::Draw2DSmooth,0x432fa0,0x1af,__thiscall,,ZunResult,AnmManager*,AnmVm*
 th06::AnmManager::Draw3DRotated,0x433150,0x43e,__thiscall,,ZunResult,AnmManager*,AnmVm*

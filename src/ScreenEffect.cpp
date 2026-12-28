@@ -56,7 +56,7 @@ ChainCallbackResult ScreenEffect_CalcFadeIn(ScreenEffect *effect)
 
 void ScreenEffect_DrawRect(FloatRect *rect, D3DCOLOR rectColor)
 {
-    VertexDiffuseXyzrwh vertices[4];
+    PrimitiveVertex vertices[4];
 
     vertices[0].position = D3DXVECTOR3(rect->left, rect->top, 0.0f);
     vertices[1].position = D3DXVECTOR3(rect->right, rect->top, 0.0f);
@@ -80,13 +80,13 @@ void ScreenEffect_DrawRect(FloatRect *rect, D3DCOLOR rectColor)
 
     g_Supervisor.d3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_DIFFUSE | D3DFVF_XYZRHW);
-    g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(VertexDiffuseXyzrwh));
-    g_AnmManager->ClearVertexShader();
-    g_AnmManager->ClearSprite();
-    g_AnmManager->ClearTexture();
-    g_AnmManager->ClearColorOp();
-    g_AnmManager->ClearBlendMode();
-    g_AnmManager->ClearZWrite();
+    g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(PrimitiveVertex));
+    g_AnmManager->InvalidateVertexType();
+    g_AnmManager->InvalidateSprite();
+    g_AnmManager->InvalidateTexture();
+    g_AnmManager->InvalidateColorOp();
+    g_AnmManager->InvalidateBlendMode();
+    g_AnmManager->InvalidateZWrite();
 
     if (!g_Supervisor.IsColorCompositingDisabled())
     {

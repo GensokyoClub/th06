@@ -157,7 +157,7 @@ static ChainCallbackResult MusicRoom_OnDraw(MusicRoom *musicRoom)
     rightArrowStr[0] = TEXT_RIGHT_ARROW;
     rightArrowStr[1] = '\0';
 
-    g_AnmManager->ClearTexture();
+    g_AnmManager->InvalidateTexture();
     g_AnmManager->CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
     g_AnmManager->Draw2D(&musicRoom->mainVm[0]);
 

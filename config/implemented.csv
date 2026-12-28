@@ -51,7 +51,7 @@ th06::AnmManager::SetupGeometryBuffer
 th06::AnmManager::SetRenderStateForVm
 th06::AnmManager::BackBufferEffects
 th06::AnmManager::CopyBackBufferToTexture
-th06::AnmManager::TranslateRotation
+th06::AnmManager::Rotate2DVertex
 th06::AnmManager::SetNewScript
 th06::BulletBase::BulletBase
 th06::BulletManager::RegisterChain

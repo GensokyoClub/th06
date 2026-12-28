@@ -568,14 +568,10 @@ ZunResult AnmManager::DrawSprite(AnmVm *vm, BOOL roundVertices)
         g_SpriteVertexBuf[3].position.x = g_SpriteVertexBufHw[3].position.x;
         g_SpriteVertexBuf[3].position.y = g_SpriteVertexBufHw[3].position.y;
         g_SpriteVertexBuf[3].position.z = g_SpriteVertexBufHw[3].position.z;
-        g_SpriteVertexBuf[0].texture_u = g_SpriteVertexBuf[2].texture_u =
-            vm->sprite->uv.left + vm->uvScroll.x;
-        g_SpriteVertexBuf[1].texture_u = g_SpriteVertexBuf[3].texture_u =
-            vm->sprite->uv.right + vm->uvScroll.x;
-        g_SpriteVertexBuf[0].texture_v = g_SpriteVertexBuf[1].texture_v =
-            vm->sprite->uv.top + vm->uvScroll.y;
-        g_SpriteVertexBuf[2].texture_v = g_SpriteVertexBuf[3].texture_v =
-            vm->sprite->uv.bottom + vm->uvScroll.y;
+        g_SpriteVertexBuf[0].texture_u = g_SpriteVertexBuf[2].texture_u = vm->sprite->uv.left + vm->uvScroll.x;
+        g_SpriteVertexBuf[1].texture_u = g_SpriteVertexBuf[3].texture_u = vm->sprite->uv.right + vm->uvScroll.x;
+        g_SpriteVertexBuf[0].texture_v = g_SpriteVertexBuf[1].texture_v = vm->sprite->uv.top + vm->uvScroll.y;
+        g_SpriteVertexBuf[2].texture_v = g_SpriteVertexBuf[3].texture_v = vm->sprite->uv.bottom + vm->uvScroll.y;
         g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_SpriteVertexBuf, sizeof(SpriteVertexSw));
     }
     return ZUN_SUCCESS;
@@ -624,23 +620,15 @@ ZunResult AnmManager::Draw2D(AnmVm *vm)
     return this->DrawSprite(vm, RENDER_VERTICES_ROUND_INPUTS);
 }
 
-void AnmManager::TranslateRotation(D3DXVECTOR3 *coord, f32 x, f32 y, f32 sine, f32 cosine, f32 xOffset, f32 yOffset)
+void AnmManager::Rotate2DVertex(D3DXVECTOR3 *coord, f32 xOffset, f32 yOffset, f32 yUnit, f32 xUnit, f32 x, f32 y)
 {
-    coord->x = x * cosine + y * sine + xOffset;
-    coord->y = -x * sine + y * cosine + yOffset;
+    coord->x = xOffset * xUnit + yOffset * yUnit + x;
+    coord->y = -xOffset * yUnit + yOffset * xUnit + y;
 }
 
-#pragma var_order(halfWidth, halfHeight, y, x, yOffset, rotation, xOffset)
+#pragma var_order(halfWidth, halfHeight, y, x, yUnit, rotation, xUnit)
 ZunResult AnmManager::Draw2DRotated(AnmVm *vm)
 {
-    f32 yOffset;
-    f32 xOffset;
-    f32 halfWidth;
-    f32 halfHeight;
-    f32 x;
-    f32 y;
-    f32 rotation;
-
     if (vm->rotation.z == 0.0f)
     {
         return this->Draw2D(vm);
@@ -659,20 +647,17 @@ ZunResult AnmManager::Draw2DRotated(AnmVm *vm)
         return ZUN_ERROR;
     }
 #endif
-    rotation = vm->rotation.z;
-    sincos(rotation, yOffset, xOffset);
-    x = rintf(vm->pos.x);
-    y = rintf(vm->pos.y);
-    halfWidth = rintf(vm->sprite->width * vm->scaleX / 2.0f);
-    halfHeight = rintf(vm->sprite->height * vm->scaleY / 2.0f);
-    this->TranslateRotation(&g_SpriteVertexBufHw[0].position, -halfWidth - 0.5f, -halfHeight - 0.5f, yOffset, xOffset,
-                            x, y);
-    this->TranslateRotation(&g_SpriteVertexBufHw[1].position, halfWidth - 0.5f, -halfHeight - 0.5f, yOffset, xOffset, x,
-                            y);
-    this->TranslateRotation(&g_SpriteVertexBufHw[2].position, -halfWidth - 0.5f, halfHeight - 0.5f, yOffset, xOffset, x,
-                            y);
-    this->TranslateRotation(&g_SpriteVertexBufHw[3].position, halfWidth - 0.5f, halfHeight - 0.5f, yOffset, xOffset, x,
-                            y);
+    f32 rotation = vm->rotation.z;
+    f32 yUnit, xUnit;
+    sincos(rotation, yUnit, xUnit);
+    f32 x = rintf(vm->pos.x);
+    f32 y = rintf(vm->pos.y);
+    f32 halfWidth = rintf(vm->sprite->width * vm->scaleX / 2.0f);
+    f32 halfHeight = rintf(vm->sprite->height * vm->scaleY / 2.0f);
+    this->Rotate2DVertex(&g_SpriteVertexBufHw[0].position, -halfWidth - 0.5f, -halfHeight - 0.5f, yUnit, xUnit, x, y);
+    this->Rotate2DVertex(&g_SpriteVertexBufHw[1].position, halfWidth - 0.5f, -halfHeight - 0.5f, yUnit, xUnit, x, y);
+    this->Rotate2DVertex(&g_SpriteVertexBufHw[2].position, -halfWidth - 0.5f, halfHeight - 0.5f, yUnit, xUnit, x, y);
+    this->Rotate2DVertex(&g_SpriteVertexBufHw[3].position, halfWidth - 0.5f, halfHeight - 0.5f, yUnit, xUnit, x, y);
     g_SpriteVertexBufHw[0].position.z = g_SpriteVertexBufHw[1].position.z = g_SpriteVertexBufHw[2].position.z =
         g_SpriteVertexBufHw[3].position.z = vm->pos.z;
     if (vm->flags.anchor & AnmVmAnchor_Left)

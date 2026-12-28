@@ -242,7 +242,7 @@ struct AnmManager
     void CopySurfaceToBackBuffer(i32 surfaceIdx, i32 srcX, i32 srcY, i32 dstX, i32 dstY);
     void CopySurfaceToBackBuffer(i32 surfaceIdx, i32 dstX, i32 dstY, i32 srcX, i32 srcY, i32 width, i32 height);
 
-    void TranslateRotation(D3DXVECTOR3 *coord, f32 x, f32 y, f32 sine, f32 cosine, f32 xOffset, f32 yOffset);
+    void Rotate2DVertex(D3DXVECTOR3 *coord, f32 xOffset, f32 yOffset, f32 yUnit, f32 xUnit, f32 x, f32 y);
 
     void UnloadAnm(i32 anmSlot);
     ZunResult LoadAnm(i32 anmSlot, const char *path, i32 idOffset);

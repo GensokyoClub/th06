@@ -2,7 +2,7 @@ name,address,type,size
 g_BulletAnmScripts,0x4556B0,global,200
 th06::MidiTimer::`vftable',0x456528,vtable,4
 th06::MidiOutput::`vftable',0x45652C,vtable,4
-g_TextureFormatD3D8Mapping,0x456FE8,global,24
+g_TextureFormatD3DMapping,0x456FE8,global,24
 g_ZeroPointFive,0x457028,global,4
 th06::CSound::`vftable',0x4573F8,vtable,4
 th06::CStreamingSound::`vftable',0x4573FC,vtable,4
@@ -296,9 +296,9 @@ th06::g_ReplayManager,0x6BF538,global,4
 th06::g_ScreenEffect,0x6BF53C,global,48
 th06::g_SoundPlayer,0x6BF570,global,1592
 th06::g_AnmManager,0x6BFBA8,global,4
-th06::g_QuadsToDrawNoVertexBuf,0x6BFBB0,global,112
-th06::g_PrimitivesToDrawVertexBuf,0x6BFC20,global,96
-th06::g_PrimitivesToDrawUnknown,0x6BFC80,global,96
+th06::g_SpriteVertexBuf,0x6BFBB0,global,112
+th06::g_SpriteVertexBufHw,0x6BFC20,global,96
+th06::g_GeometryVertexSwBuf,0x6BFC80,global,96
 th06::g_MainMenu,0x6BFCE0,global,69428
 ?s_pList@CD3DXText@@1PAV1@A,0x6D17F8,global,4
 __fastflag,0x6D1808,global,4

@@ -6,7 +6,7 @@ g_BulletAnmScripts,0x46a6e8,global,200
 th06::MidiTimer::`vftable',0x46b564,vtable,4
 th06::MidiOutput::`vftable',0x46b568,vtable,4
 g_DifficultyWeightsList,0x46bca4,global,20
-g_TextureFormatD3D8Mapping,0x46c220,global,24
+g_TextureFormatD3DMapping,0x46c220,global,24
 g_ZeroPointFive,0x46C2F0,global,4
 th06::CSound::`vftable',0x46c680,vtable,4
 th06::CStreamingSound::`vftable',0x46c69c,vtable,4
@@ -321,9 +321,9 @@ th06::g_ReplayManager,0x6d3f18,global,4
 th06::g_ScreenEffect,0x6D3F1C,global,48
 th06::g_SoundPlayer,0x6d3f50,global,1592
 th06::g_AnmManager,0x6d4588,global,4
-th06::g_QuadsToDrawNoVertexBuf,0x6d4590,global,112
-th06::g_PrimitivesToDrawVertexBuf,0x6d4600,global,96
-th06::g_PrimitivesToDrawUnknown,0x6d4660,global,96
+th06::g_SpriteVertexBuf,0x6d4590,global,112
+th06::g_SpriteVertexBufHw,0x6d4600,global,96
+th06::g_GeometryVertexSwBuf,0x6d4660,global,96
 th06::g_MainMenu,0x6d46c0,global,69428
 ?s_pList@CD3DXText@@1PAV1@A,0x6E61D8,global,4
 __fastflag,0x6E61E8,global,4

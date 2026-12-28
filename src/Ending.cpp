@@ -462,7 +462,7 @@ static ZunResult Ending_AddedCallback(Ending *ending)
     g_AnmManager->ClearTexture();
     g_AnmManager->ClearSprite();
     g_AnmManager->ClearBlendMode();
-    g_AnmManager->ClearVertexShader();
+    g_AnmManager->ClearVertexType();
 
     i32 shottype = CURRENT_SHOTTYPE();
     ending->hasSeenEnding = false;

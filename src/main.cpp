@@ -772,7 +772,7 @@ static void GameWindow_InitD3dDevice()
     {
         g_AnmManager->ClearBlendMode();
         g_AnmManager->ClearColorOp();
-        g_AnmManager->ClearVertexShader();
+        g_AnmManager->ClearVertexType();
         g_AnmManager->ClearTexture();
     }
     g_Stage.skyNeedsSetup = true;

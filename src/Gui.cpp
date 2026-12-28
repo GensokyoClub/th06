@@ -810,7 +810,7 @@ ZunResult GuiImpl::DrawDialogue()
     {
         dialogueBoxHeight = 48.0f;
     }
-    VertexDiffuseXyzrwh vertices[4];
+    PrimitiveVertex vertices[4];
     vertices[0].position = D3DXVECTOR3(
         g_GameManager.gameRegionPosition.x + (g_GameManager.gameRegionSize.x - 256.0f) / 2.0f - 16.0f, 384.0f, 0.0f);
 
@@ -843,8 +843,8 @@ ZunResult GuiImpl::DrawDialogue()
         g_Supervisor.d3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
     }
     g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_DIFFUSE | D3DFVF_XYZRHW);
-    g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(VertexDiffuseXyzrwh));
-    g_AnmManager->ClearVertexShader();
+    g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(PrimitiveVertex));
+    g_AnmManager->ClearVertexType();
     g_AnmManager->ClearColorOp();
     g_AnmManager->ClearBlendMode();
     g_AnmManager->ClearZWrite();
@@ -1229,7 +1229,7 @@ void Gui::DrawGameScene()
     }
     if (this->redrawFrames.powerGauge != 0 || g_Supervisor.IsMinimumGraphicsMode())
     {
-        VertexDiffuseXyzrwh vertices[4];
+        PrimitiveVertex vertices[4];
         if (g_GameManager.currentPower > 0)
         {
             vertices[0].position = D3DXVECTOR3(496.0f, 186.0f, 0.1f);
@@ -1255,8 +1255,8 @@ void Gui::DrawGameScene()
                 g_Supervisor.d3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
             }
             g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_DIFFUSE | D3DFVF_XYZRHW);
-            g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(VertexDiffuseXyzrwh));
-            g_AnmManager->ClearVertexShader();
+            g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(PrimitiveVertex));
+            g_AnmManager->ClearVertexType();
             g_AnmManager->ClearColorOp();
             g_AnmManager->ClearBlendMode();
             g_AnmManager->ClearZWrite();

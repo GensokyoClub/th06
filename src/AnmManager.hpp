@@ -11,26 +11,26 @@
 namespace th06
 {
 // structure of a vertex with SetVertexShade FVF set to D3DFVF_DIFFUSE | D3DFVF_XYZRHW
-struct VertexDiffuseXyzrwh
+struct PrimitiveVertex
 {
     D3DXVECTOR3 position;
     float position_w;
     D3DCOLOR diffuse;
 };
-ZUN_ASSERT_TYPE(VertexDiffuseXyzrwh, 0x14, 4);
+ZUN_ASSERT_TYPE(PrimitiveVertex, 0x14, 4);
 
 // Structure of a vertex with SetVertexShade FVF set to D3DFVF_TEX1 | D3DFVF_XYZRHW
-struct VertexTex1Xyzrwh
+struct SpriteVertexHw
 {
     D3DXVECTOR3 position;
     float position_w;
     float texture_u;
     float texture_v;
 };
-ZUN_ASSERT_TYPE(VertexTex1Xyzrwh, 0x18, 4);
+ZUN_ASSERT_TYPE(SpriteVertexHw, 0x18, 4);
 
 // Structure of a vertex with SetVertexShade FVF set to D3DFVF_TEX1 | D3DFVF_DIFFUSE | D3DFVF_XYZRHW
-struct VertexTex1DiffuseXyzrwh
+struct SpriteVertexSw
 {
     D3DXVECTOR3 position;
     float position_w;
@@ -38,25 +38,35 @@ struct VertexTex1DiffuseXyzrwh
     float texture_u;
     float texture_v;
 };
-ZUN_ASSERT_TYPE(VertexTex1DiffuseXyzrwh, 0x1c, 4);
+ZUN_ASSERT_TYPE(SpriteVertexSw, 0x1c, 4);
+
+// Structure of a vertex with SetVertexShade FVF set to D3DFVF_TEX1 | D3DFVF_XYZ
+struct GeometryVertexHw
+{
+    D3DXVECTOR3 position;
+    float texture_u;
+    float texture_v;
+};
+ZUN_ASSERT_TYPE(GeometryVertexHw, 0x14, 4);
 
 // Structure of a vertex with SetVertexShade FVF set to D3DFVF_TEX1 | D3DFVF_DIFFUSE | D3DFVF_XYZ
-struct VertexTex1DiffuseXyz
+struct GeometryVertexSw
 {
     D3DXVECTOR3 position;
     D3DCOLOR diffuse;
     float texture_u;
     float texture_v;
 };
-ZUN_ASSERT_TYPE(VertexTex1DiffuseXyz, 0x18, 4);
+ZUN_ASSERT_TYPE(GeometryVertexSw, 0x18, 4);
 
-struct RenderVertexInfo
+enum AnmVertexType
 {
-    D3DXVECTOR3 position;
-    float texture_u;
-    float texture_v;
+    AnmVertexType_NotSet = -1,
+    AnmVertexType_0, // Set in constructor, not used after. Means none maybe?
+    AnmVertexType_1, // Never referenced? Possibly primitives?
+    AnmVertexType_Sprite,
+    AnmVertexType_Geometry,
 };
-ZUN_ASSERT_TYPE(RenderVertexInfo, 0x14, 4);
 
 struct AnmRawSprite
 {
@@ -120,7 +130,7 @@ struct AnmManager
     AnmManager();
     ~AnmManager();
 
-    void SetupVertexBuffer();
+    void SetupGeometryBuffer();
 
     ZunResult CreateEmptyTexture(i32 textureId, u32 width, u32 height, i32 textureFormat);
     ZunResult LoadTexture(i32 textureId, const char *textureName, i32 textureFormat, D3DCOLOR colorKey);
@@ -189,9 +199,9 @@ struct AnmManager
     {
         this->currentColorOp = AnmColorOp_NotSet;
     }
-    void ClearVertexShader()
+    void ClearVertexType()
     {
-        this->currentVertexShader = AnmVertexShader_NotSet;
+        this->currentVertexType = AnmVertexType_NotSet;
     }
     void ClearTexture()
     {
@@ -263,9 +273,9 @@ struct AnmManager
         return &this->sprites[index];
     }
 
-    void ReleaseVertexBuffer()
+    void ReleaseGeometryBuffer()
     {
-        SAFE_RELEASE(this->vertexBuffer);
+        SAFE_RELEASE(this->geometryVertexBuf);
     }
 
   private:
@@ -292,11 +302,11 @@ struct AnmManager
     LPDIRECT3DTEXTURE8 currentTexture;
     u8 currentBlendMode;
     u8 currentColorOp;
-    u8 currentVertexShader;
+    u8 currentVertexType;
     u8 currentZWriteDisable;
     AnmLoadedSprite *currentSprite;
-    LPDIRECT3DVERTEXBUFFER8 vertexBuffer;
-    RenderVertexInfo vertexBufferContents[4];
+    LPDIRECT3DVERTEXBUFFER8 geometryVertexBuf;
+    GeometryVertexHw geometryVertices[4];
     i32 backBufferCopyTextureId;
     i32 backBufferCopyX;
     i32 backBufferCopyY;

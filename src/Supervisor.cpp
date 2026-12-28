@@ -222,7 +222,7 @@ static void DrawFpsCounter();
 
 ChainCallbackResult Supervisor_OnDraw(Supervisor *s)
 {
-    g_AnmManager->ClearVertexShader();
+    g_AnmManager->ClearVertexType();
     g_AnmManager->ClearSprite();
     g_AnmManager->ClearTexture();
     g_AnmManager->ClearColorOp();
@@ -417,7 +417,7 @@ static ZunResult Supervisor_AddedCallback(Supervisor *s)
     }
 
     s->forceRedrawFrames = 0;
-    g_AnmManager->SetupVertexBuffer();
+    g_AnmManager->SetupGeometryBuffer();
     TextHelper_CreateTextBuffer();
     s->ReleasePbg3(PBG3_INDEX_IN);
     if (g_Supervisor.LoadPbg3(PBG3_INDEX_MD, TH_MD_DAT_FILE))
@@ -430,7 +430,7 @@ static ZunResult Supervisor_AddedCallback(Supervisor *s)
 
 static ZunResult Supervisor_DeletedCallback(Supervisor *s)
 {
-    g_AnmManager->ReleaseVertexBuffer();
+    g_AnmManager->ReleaseGeometryBuffer();
     for (i32 i = 0; i < MAX_PBG_ARCHIVES; i++)
     {
         s->ReleasePbg3(i);

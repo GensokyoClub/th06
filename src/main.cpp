@@ -770,10 +770,10 @@ static void GameWindow_InitD3dDevice()
     g_Supervisor.d3dDevice->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     if (g_AnmManager != NULL)
     {
-        g_AnmManager->ClearBlendMode();
-        g_AnmManager->ClearColorOp();
-        g_AnmManager->ClearVertexType();
-        g_AnmManager->ClearTexture();
+        g_AnmManager->InvalidateBlendMode();
+        g_AnmManager->InvalidateColorOp();
+        g_AnmManager->InvalidateVertexType();
+        g_AnmManager->InvalidateTexture();
     }
     g_Stage.skyNeedsSetup = true;
 }

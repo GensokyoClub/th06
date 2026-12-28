@@ -81,12 +81,12 @@ void ScreenEffect_DrawRect(FloatRect *rect, D3DCOLOR rectColor)
     g_Supervisor.d3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_DIFFUSE | D3DFVF_XYZRHW);
     g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(PrimitiveVertex));
-    g_AnmManager->ClearVertexType();
-    g_AnmManager->ClearSprite();
-    g_AnmManager->ClearTexture();
-    g_AnmManager->ClearColorOp();
-    g_AnmManager->ClearBlendMode();
-    g_AnmManager->ClearZWrite();
+    g_AnmManager->InvalidateVertexType();
+    g_AnmManager->InvalidateSprite();
+    g_AnmManager->InvalidateTexture();
+    g_AnmManager->InvalidateColorOp();
+    g_AnmManager->InvalidateBlendMode();
+    g_AnmManager->InvalidateZWrite();
 
     if (!g_Supervisor.IsColorCompositingDisabled())
     {

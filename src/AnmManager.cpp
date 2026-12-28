@@ -53,7 +53,7 @@ AnmManager::AnmManager()
     this->currentBlendMode = AnmBlendMode_Normal;
     this->currentColorOp = AnmColorOp_Modulate;
     this->currentTextureFactor = 1; // NOTE: this is set like a mode parameter despite being a color
-    this->currentVertexType = AnmVertexType_0;
+    this->currentVertexType = AnmVertexType_NotSet;
     this->currentZWriteDisable = false;
     this->backBufferCopyTextureId = NO_TEXTURE;
 }
@@ -367,9 +367,9 @@ void AnmManager::UnloadAnm(i32 anmSlot)
         this->UnloadTexture(entry->textureId);
         ZUN_FREE(this->anmFiles[anmSlot]);
         this->anmFiles[anmSlot] = NULL;
-        this->currentBlendMode = AnmBlendMode_NotSet;
-        this->currentColorOp = AnmColorOp_NotSet;
-        this->currentVertexType = AnmVertexType_NotSet;
+        this->currentBlendMode = AnmBlendMode_Stale;
+        this->currentColorOp = AnmColorOp_Stale;
+        this->currentVertexType = AnmVertexType_Stale;
         this->currentTexture = NULL;
     }
 }

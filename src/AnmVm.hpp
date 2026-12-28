@@ -99,14 +99,14 @@ enum AnmVmFlagsEnum
 
 enum AnmBlendMode
 {
-    AnmBlendMode_NotSet = -1,
+    AnmBlendMode_Stale = -1,
     AnmBlendMode_Normal,
     AnmBlendMode_Additive,
 };
 
 enum AnmColorOp
 {
-    AnmColorOp_NotSet = -1,
+    AnmColorOp_Stale = -1,
     AnmColorOp_Modulate,
     AnmColorOp_Add,
 };
@@ -119,7 +119,7 @@ enum AnmPositionMode
 
 enum AnmZWriteState
 {
-    AnmZWriteState_NotSet = -1,
+    AnmZWriteState_Stale = -1,
     AnmZWriteState_On = false,
     AnmZWriteState_Off = true,
 };

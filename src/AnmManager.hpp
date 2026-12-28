@@ -61,9 +61,9 @@ ZUN_ASSERT_TYPE(GeometryVertexSw, 0x18, 4);
 
 enum AnmVertexType
 {
-    AnmVertexType_NotSet = -1,
-    AnmVertexType_0, // Set in constructor, not used after. Means none maybe?
-    AnmVertexType_1, // Never referenced? Possibly primitives?
+    AnmVertexType_Stale = -1,
+    AnmVertexType_NotSet, // Set in constructor, doesn't reall mean anything
+    AnmVertexType_1, // Never referenced, possibly primitives
     AnmVertexType_Sprite,
     AnmVertexType_Geometry,
 };
@@ -191,27 +191,27 @@ struct AnmManager
         return this->textures[vm->sprite->textureId] != NULL;
     }
 
-    void ClearBlendMode()
+    void InvalidateBlendMode()
     {
-        this->currentBlendMode = AnmBlendMode_NotSet;
+        this->currentBlendMode = AnmBlendMode_Stale;
     }
-    void ClearColorOp()
+    void InvalidateColorOp()
     {
-        this->currentColorOp = AnmColorOp_NotSet;
+        this->currentColorOp = AnmColorOp_Stale;
     }
-    void ClearVertexType()
+    void InvalidateVertexType()
     {
-        this->currentVertexType = AnmVertexType_NotSet;
+        this->currentVertexType = AnmVertexType_Stale;
     }
-    void ClearTexture()
+    void InvalidateTexture()
     {
         this->currentTexture = NULL;
     }
-    void ClearZWrite()
+    void InvalidateZWrite()
     {
-        this->currentZWriteDisable = AnmZWriteState_NotSet;
+        this->currentZWriteDisable = AnmZWriteState_Stale;
     }
-    void ClearSprite()
+    void InvalidateSprite()
     {
         this->currentSprite = NULL;
     }

@@ -844,10 +844,10 @@ ZunResult GuiImpl::DrawDialogue()
     }
     g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_DIFFUSE | D3DFVF_XYZRHW);
     g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(PrimitiveVertex));
-    g_AnmManager->ClearVertexType();
-    g_AnmManager->ClearColorOp();
-    g_AnmManager->ClearBlendMode();
-    g_AnmManager->ClearZWrite();
+    g_AnmManager->InvalidateVertexType();
+    g_AnmManager->InvalidateColorOp();
+    g_AnmManager->InvalidateBlendMode();
+    g_AnmManager->InvalidateZWrite();
     if (!g_Supervisor.IsColorCompositingDisabled())
     {
         g_Supervisor.d3dDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
@@ -1256,10 +1256,10 @@ void Gui::DrawGameScene()
             }
             g_Supervisor.d3dDevice->SetVertexShader(D3DFVF_DIFFUSE | D3DFVF_XYZRHW);
             g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(PrimitiveVertex));
-            g_AnmManager->ClearVertexType();
-            g_AnmManager->ClearColorOp();
-            g_AnmManager->ClearBlendMode();
-            g_AnmManager->ClearZWrite();
+            g_AnmManager->InvalidateVertexType();
+            g_AnmManager->InvalidateColorOp();
+            g_AnmManager->InvalidateBlendMode();
+            g_AnmManager->InvalidateZWrite();
             if (!g_Supervisor.IsColorCompositingDisabled())
             {
                 g_Supervisor.d3dDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);

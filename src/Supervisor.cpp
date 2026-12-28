@@ -222,12 +222,12 @@ static void DrawFpsCounter();
 
 ChainCallbackResult Supervisor_OnDraw(Supervisor *s)
 {
-    g_AnmManager->ClearVertexType();
-    g_AnmManager->ClearSprite();
-    g_AnmManager->ClearTexture();
-    g_AnmManager->ClearColorOp();
-    g_AnmManager->ClearBlendMode();
-    g_AnmManager->ClearZWrite();
+    g_AnmManager->InvalidateVertexType();
+    g_AnmManager->InvalidateSprite();
+    g_AnmManager->InvalidateTexture();
+    g_AnmManager->InvalidateColorOp();
+    g_AnmManager->InvalidateBlendMode();
+    g_AnmManager->InvalidateZWrite();
 
     DrawFpsCounter();
     return CHAIN_CALLBACK_RESULT_CONTINUE;

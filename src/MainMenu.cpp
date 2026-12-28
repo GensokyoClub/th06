@@ -2069,7 +2069,7 @@ ChainCallbackResult MainMenu_OnDraw(MainMenu *menu)
     {
         return CHAIN_CALLBACK_RESULT_CONTINUE;
     }
-    g_AnmManager->ClearTexture();
+    g_AnmManager->InvalidateTexture();
     g_AnmManager->CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
     if (menu->fadeOutDuration != 0)
     {

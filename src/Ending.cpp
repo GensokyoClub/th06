@@ -459,10 +459,10 @@ static ZunResult Ending_AddedCallback(Ending *ending)
     g_AnmManager->LoadAnm(ANM_FILE_STAFF02, "data/staff02.anm", ANM_OFFSET_STAFF02);
     g_AnmManager->LoadAnm(ANM_FILE_STAFF03, "data/staff03.anm", ANM_OFFSET_STAFF03);
 
-    g_AnmManager->ClearTexture();
-    g_AnmManager->ClearSprite();
-    g_AnmManager->ClearBlendMode();
-    g_AnmManager->ClearVertexType();
+    g_AnmManager->InvalidateTexture();
+    g_AnmManager->InvalidateSprite();
+    g_AnmManager->InvalidateBlendMode();
+    g_AnmManager->InvalidateVertexType();
 
     i32 shottype = CURRENT_SHOTTYPE();
     ending->hasSeenEnding = false;

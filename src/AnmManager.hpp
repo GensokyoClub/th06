@@ -63,7 +63,7 @@ enum AnmVertexType
 {
     AnmVertexType_Stale = -1,
     AnmVertexType_NotSet, // Set in constructor, doesn't reall mean anything
-    AnmVertexType_1, // Never referenced, possibly primitives
+    AnmVertexType_1,      // Never referenced, possibly primitives
     AnmVertexType_Sprite,
     AnmVertexType_Geometry,
 };

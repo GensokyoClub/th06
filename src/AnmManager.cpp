@@ -26,7 +26,8 @@ AnmManager::AnmManager()
         this->sprites[i].textureId = NO_TEXTURE;
     }
 
-    g_SpriteVertexBufHw[0].position_w = g_SpriteVertexBufHw[1].position_w = g_SpriteVertexBufHw[2].position_w = g_SpriteVertexBufHw[3].position_w = 1.0f;
+    g_SpriteVertexBufHw[0].position_w = g_SpriteVertexBufHw[1].position_w = g_SpriteVertexBufHw[2].position_w =
+        g_SpriteVertexBufHw[3].position_w = 1.0f;
     g_SpriteVertexBufHw[0].texture_u = 0.0f;
     g_SpriteVertexBufHw[0].texture_v = 0.0f;
     g_SpriteVertexBufHw[1].texture_u = 1.0f;
@@ -36,7 +37,8 @@ AnmManager::AnmManager()
     g_SpriteVertexBufHw[3].texture_u = 1.0f;
     g_SpriteVertexBufHw[3].texture_v = 1.0f;
 
-    g_SpriteVertexBuf[0].position_w = g_SpriteVertexBuf[1].position_w = g_SpriteVertexBuf[2].position_w = g_SpriteVertexBuf[3].position_w = 1.0f;
+    g_SpriteVertexBuf[0].position_w = g_SpriteVertexBuf[1].position_w = g_SpriteVertexBuf[2].position_w =
+        g_SpriteVertexBuf[3].position_w = 1.0f;
     g_SpriteVertexBuf[0].texture_u = 0.0f;
     g_SpriteVertexBuf[0].texture_v = 0.0f;
     g_SpriteVertexBuf[1].texture_u = 1.0f;
@@ -513,19 +515,15 @@ ZunResult AnmManager::DrawSprite(AnmVm *vm, BOOL roundVertices)
             fstp g_SpriteVertexBufHw[2 * TYPE g_SpriteVertexBufHw]
         }
     }
-    g_SpriteVertexBufHw[0].position.z = g_SpriteVertexBufHw[1].position.z =
-        g_SpriteVertexBufHw[2].position.z = g_SpriteVertexBufHw[3].position.z = vm->pos.z;
+    g_SpriteVertexBufHw[0].position.z = g_SpriteVertexBufHw[1].position.z = g_SpriteVertexBufHw[2].position.z =
+        g_SpriteVertexBufHw[3].position.z = vm->pos.z;
     if (this->currentSprite != vm->sprite)
     {
         this->currentSprite = vm->sprite;
-        g_SpriteVertexBufHw[0].texture_u = g_SpriteVertexBufHw[2].texture_u =
-            vm->sprite->uv.left + vm->uvScroll.x;
-        g_SpriteVertexBufHw[1].texture_u = g_SpriteVertexBufHw[3].texture_u =
-            vm->sprite->uv.right + vm->uvScroll.x;
-        g_SpriteVertexBufHw[0].texture_v = g_SpriteVertexBufHw[1].texture_v =
-            vm->sprite->uv.top + vm->uvScroll.y;
-        g_SpriteVertexBufHw[2].texture_v = g_SpriteVertexBufHw[3].texture_v =
-            vm->sprite->uv.bottom + vm->uvScroll.y;
+        g_SpriteVertexBufHw[0].texture_u = g_SpriteVertexBufHw[2].texture_u = vm->sprite->uv.left + vm->uvScroll.x;
+        g_SpriteVertexBufHw[1].texture_u = g_SpriteVertexBufHw[3].texture_u = vm->sprite->uv.right + vm->uvScroll.x;
+        g_SpriteVertexBufHw[0].texture_v = g_SpriteVertexBufHw[1].texture_v = vm->sprite->uv.top + vm->uvScroll.y;
+        g_SpriteVertexBufHw[2].texture_v = g_SpriteVertexBufHw[3].texture_v = vm->sprite->uv.bottom + vm->uvScroll.y;
         if (this->currentTexture != this->textures[vm->sprite->textureId])
         {
             this->currentTexture = this->textures[vm->sprite->textureId];
@@ -667,11 +665,16 @@ ZunResult AnmManager::Draw2DRotated(AnmVm *vm)
     y = rintf(vm->pos.y);
     halfWidth = rintf(vm->sprite->width * vm->scaleX / 2.0f);
     halfHeight = rintf(vm->sprite->height * vm->scaleY / 2.0f);
-    this->TranslateRotation(&g_SpriteVertexBufHw[0].position, -halfWidth - 0.5f, -halfHeight - 0.5f, yOffset, xOffset, x, y);
-    this->TranslateRotation(&g_SpriteVertexBufHw[1].position, halfWidth - 0.5f, -halfHeight - 0.5f, yOffset, xOffset, x, y);
-    this->TranslateRotation(&g_SpriteVertexBufHw[2].position, -halfWidth - 0.5f, halfHeight - 0.5f, yOffset, xOffset, x, y);
-    this->TranslateRotation(&g_SpriteVertexBufHw[3].position, halfWidth - 0.5f, halfHeight - 0.5f, yOffset, xOffset, x, y);
-    g_SpriteVertexBufHw[0].position.z = g_SpriteVertexBufHw[1].position.z = g_SpriteVertexBufHw[2].position.z = g_SpriteVertexBufHw[3].position.z = vm->pos.z;
+    this->TranslateRotation(&g_SpriteVertexBufHw[0].position, -halfWidth - 0.5f, -halfHeight - 0.5f, yOffset, xOffset,
+                            x, y);
+    this->TranslateRotation(&g_SpriteVertexBufHw[1].position, halfWidth - 0.5f, -halfHeight - 0.5f, yOffset, xOffset, x,
+                            y);
+    this->TranslateRotation(&g_SpriteVertexBufHw[2].position, -halfWidth - 0.5f, halfHeight - 0.5f, yOffset, xOffset, x,
+                            y);
+    this->TranslateRotation(&g_SpriteVertexBufHw[3].position, halfWidth - 0.5f, halfHeight - 0.5f, yOffset, xOffset, x,
+                            y);
+    g_SpriteVertexBufHw[0].position.z = g_SpriteVertexBufHw[1].position.z = g_SpriteVertexBufHw[2].position.z =
+        g_SpriteVertexBufHw[3].position.z = vm->pos.z;
     if (vm->flags.anchor & AnmVmAnchor_Left)
     {
         g_SpriteVertexBufHw[0].position.x += halfWidth;
@@ -940,7 +943,8 @@ ZunResult AnmManager::Draw3D(AnmVm *vm)
     }
     else
     {
-        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_GeometryVertexSwBuf, sizeof(GeometryVertexSw));
+        g_Supervisor.d3dDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, g_GeometryVertexSwBuf,
+                                                sizeof(GeometryVertexSw));
     }
     return ZUN_SUCCESS;
 }

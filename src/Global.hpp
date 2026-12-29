@@ -19,6 +19,9 @@ extern DWORD GetDXVersion();
 #define WAS_PRESSED(key) (IS_PRESSED(key) && (g_CurFrameInput & (key)) != (g_PreviousFrameKeys & (key)))
 #define WAS_PRESSED_REPEATING(key) (WAS_PRESSED(key) || (IS_PRESSED(key) && g_IsEigthFrameInput))
 
+#define INPUT_REPEAT_DELAY 30
+#define INPUT_REPEAT_RATE 8
+
 #define ZUN_ALLOC(size) (u8 *)g_ZunMemoryMgr.Alloc(size)
 #define ZUN_ALLOC_TYPE(type) (type *)ZUN_ALLOC(sizeof(type))
 #define ZUN_ALLOC_ARRAY(type, count) (type *)ZUN_ALLOC(sizeof(type) * (count))
@@ -170,7 +173,7 @@ ZUN_ASSERT_TYPE(ControllerMapping, 0x20, 4);
 extern ControllerMapping g_ControllerMapping;
 extern u16 g_PreviousFrameKeys;
 extern u16 g_CurFrameInput;
-extern u16 g_IsEigthFrameInput;
+extern u16 g_IsEigthFrameInput; // TODO: Rename to some variant of "repeating" instead of "eigth"
 extern u16 g_CountFramesInputsWereHeld;
 
 class ZunMemory

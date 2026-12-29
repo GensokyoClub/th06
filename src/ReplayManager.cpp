@@ -59,15 +59,15 @@ static ChainCallbackResult ReplayManager_OnUpdatePlayback(ReplayManager *mgr)
     g_IsEigthFrameInput = false;
     if (g_PreviousFrameKeys == g_CurFrameInput)
     {
-        if (g_CountFramesInputsWereHeld >= 30)
+        if (g_CountFramesInputsWereHeld >= INPUT_REPEAT_DELAY)
         {
-            if (MULTIPLE_OF(g_CountFramesInputsWereHeld, 8))
+            if (MULTIPLE_OF(g_CountFramesInputsWereHeld, INPUT_REPEAT_RATE))
             {
                 g_IsEigthFrameInput = true;
             }
-            if (g_CountFramesInputsWereHeld >= 38)
+            if (g_CountFramesInputsWereHeld >= INPUT_REPEAT_DELAY + INPUT_REPEAT_RATE)
             {
-                g_CountFramesInputsWereHeld = 30;
+                g_CountFramesInputsWereHeld = INPUT_REPEAT_DELAY;
             }
         }
         g_CountFramesInputsWereHeld++;
